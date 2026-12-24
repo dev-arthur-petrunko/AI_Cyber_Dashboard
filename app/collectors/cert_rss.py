@@ -83,12 +83,20 @@ class CertRSSCollector(BaseCollector):
         # feedparser тягне фід через urllib, який на Windows не знає системних
         # сертифікатів (SSL CERTIFICATE_VERIFY_FAILED). Тому качаємо контент
         # через requests (certifi), а парсимо feedparser'ом.
+        # Стратегія UA: деякі CDN (Akamai на cyber.gov.au) блокують наш
+        # службовий UA з 403 — на 403 пробуємо браузерний UA (аудит 12/2026).
+        attempts = [
+            self.config.user_agent,
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) "
+            "Gecko/20100101 Firefox/128.0",
+        ]
         last_error: Exception | None = None
-        for attempt in range(2):
+        resp: requests.Response | None = None
+        for attempt, ua in enumerate(attempts):
             try:
                 resp = requests.get(
                     self.config.rss_url,
-                    headers={"User-Agent": self.config.user_agent},
+                    headers={"User-Agent": ua},
                     timeout=self.config.timeout,
                     verify=self.config.verify_ssl,
                 )
@@ -102,8 +110,9 @@ class CertRSSCollector(BaseCollector):
                     attempt + 1,
                     e,
                 )
+                resp = None
                 continue
-        else:
+        if resp is None:
             logger.error(
                 "%s fetch failed (all attempts): %s",
                 self.config.source_name,

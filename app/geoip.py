@@ -9,6 +9,11 @@
 Сервіс: ip-api.com (безкоштовний, без ключа, HTTP). Batch — до 100 IP
 за запит, ліміт ~15 запитів/хв на безкоштовному тарифі.
 Результати кешуємо у data/geo_cache.json, щоб не резолвити повторно.
+
+ВАЖЛИВО (аудит 12/2026): поодинокий country_for_ip() на кожен IoC — це
+4 сек паузи на запит, тому ET Compromised (1000+ IP) зависав пайплайн на
+~67 хв. Для колекторів з великими списками використовуй prefetch_countries():
+батчі по 100 IP → той самий обсяг за десятки секунд.
 """
 import json
 import logging
@@ -23,6 +28,7 @@ import requests
 logger = logging.getLogger(__name__)
 
 GEO_API_BATCH = "http://ip-api.com/batch"
+GEO_BATCH_SIZE = 100
 CACHE_PATH = Path(__file__).resolve().parent.parent / "data" / "geo_cache.json"
 
 _cache: dict[str, str] | None = None  # ip -> country (ISO2)
@@ -132,6 +138,79 @@ def country_for_value(value: str) -> str | None:
     if ip:
         return country_for_ip(ip)
     return None
+
+
+def _is_ip(value: str) -> bool:
+    parts = value.split(".")
+    return len(parts) == 4 and all(p.isdigit() and 0 <= int(p) <= 255 for p in parts)
+
+
+def prefetch_countries(values) -> None:
+    """Готовить геолокацію заздалегідь: батчує IP у пакети по 100.
+
+    ip-api.com приймає до 100 IP за запит із лімітом ~15 запитів/хв.
+    Поодинокий country_for_ip() споживає 4 с паузи на запит, тому тисячі
+    IoC (ET Compromised, ThreatFox) зависали пайплайн на десятки хвилин.
+    Батчі того самого обсягу коштують одиниці секунд.
+
+    Домени/URL спочатку резолвляться в IP (DNS, з кешем), потім теж
+    батчуються. Усі результати пишуться у data/geo_cache.json — після
+    виклику country_for_value() відповідає з кешу миттєво.
+    """
+    cache = _load_cache()
+    to_batch: list[str] = []
+    seen: set[str] = set()
+
+    for raw in values:
+        if not raw:
+            continue
+        value = str(raw).strip()
+        if "://" in value or value.startswith("www."):
+            host = urlparse("//" + value if value.startswith("www.") else value).netloc
+            value = host or value
+        if not value or value in seen:
+            continue
+
+        if _is_ip(value):
+            seen.add(value)
+            if value not in cache:
+                to_batch.append(value)
+        else:
+            ip = resolve_domain(value)
+            if ip and ip not in seen:
+                seen.add(ip)
+                if ip not in cache:
+                    to_batch.append(ip)
+
+    if not to_batch:
+        return
+
+    for i in range(0, len(to_batch), GEO_BATCH_SIZE):
+        chunk = to_batch[i : i + GEO_BATCH_SIZE]
+        _throttle()
+        try:
+            resp = requests.post(
+                GEO_API_BATCH,
+                json=chunk,
+                timeout=30,
+                headers={"User-Agent": "ua-cyber-dashboard/0.1"},
+            )
+            data = resp.json()
+        except (requests.RequestException, ValueError, KeyError):
+            logger.warning("prefetch_countries: batch %d IPs failed", len(chunk))
+            continue
+        if not isinstance(data, list):
+            continue
+        for rec in data:
+            if not isinstance(rec, dict) or "query" not in rec:
+                continue
+            ip = str(rec.get("query") or "")
+            if not ip:
+                continue
+            country = rec.get("countryCode") if rec.get("status") == "success" else None
+            cache[ip] = country or ""
+
+    _save_cache()
 
 
 def iso2_to_name(iso2: str) -> str:

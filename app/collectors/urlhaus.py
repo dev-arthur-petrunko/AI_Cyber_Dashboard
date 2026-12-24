@@ -7,7 +7,7 @@ from urllib.parse import urlparse
 import requests
 
 from app.collectors.base import BaseCollector
-from app.geoip import country_for_value, iso2_to_name
+from app.geoip import country_for_value, iso2_to_name, prefetch_countries
 from app.models.threat import Region, Severity, Threat, ThreatType
 
 logger = logging.getLogger(__name__)
@@ -62,6 +62,13 @@ class URLhausCollector(BaseCollector):
             return []
 
         threats: list[Threat] = []
+        # Батч-геолокація хостів (100 за запит) до циклу.
+        prefetch_countries(
+            [
+                r.get("host") or urlparse(r.get("url") or "").netloc or ""
+                for r in records[:200]
+            ]
+        )
         for record in records[:200]:
             url = record.get("url")
             url_id = str(record.get("id") or url or "")

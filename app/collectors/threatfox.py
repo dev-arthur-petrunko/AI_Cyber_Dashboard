@@ -17,7 +17,7 @@ from datetime import datetime
 import requests
 
 from app.collectors.base import BaseCollector
-from app.geoip import country_for_value, iso2_to_name
+from app.geoip import country_for_value, iso2_to_name, prefetch_countries
 from app.models.threat import Severity, Threat, ThreatType
 
 logger = logging.getLogger(__name__)
@@ -53,6 +53,12 @@ class ThreatFoxCollector(BaseCollector):
         if data.get("query_status") != "ok":
             logger.warning("ThreatFox returned status: %s", data.get("query_status"))
             return []
+
+        # Батч-геолокація: сотні IoC → кілька batch-запитів замість поодиноких
+        # із 4-секундною паузою кожен (ThreatFox раніше висів ~7 хв).
+        prefetch_countries(
+            [ioc.get("ioc", "") for ioc in data.get("data", []) if ioc.get("ioc")]
+        )
 
         threats = []
         def _parse_first_seen(value):

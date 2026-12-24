@@ -22,7 +22,7 @@ from io import StringIO
 import requests
 
 from app.collectors.base import BaseCollector
-from app.geoip import country_for_value, iso2_to_name
+from app.geoip import country_for_value, iso2_to_name, prefetch_countries
 from app.http_utils import hard_timeout_get
 from app.models.threat import Severity, Threat, ThreatType
 
@@ -232,14 +232,21 @@ class ETCompromisedCollector(BaseCollector):
         if not text:
             return []
 
-        threats = []
+        ips: list[str] = []
         seen: set[str] = set()
         for line in text.splitlines():
             ip = line.strip()
             if not ip or ip.startswith("#") or ip in seen:
                 continue
             seen.add(ip)
+            ips.append(ip)
 
+        # Геолокація батчами по 100 IP: поодинокі запити (4 с/шт) зависали
+        # пайплайн на ~67 хв через 1000+ uncached IP (аудит 12/2026).
+        prefetch_countries(ips)
+
+        threats = []
+        for ip in ips:
             threats.append(
                 Threat(
                     external_id=f"et-comp-{ip}",

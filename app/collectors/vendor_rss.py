@@ -24,9 +24,11 @@ from app.models.threat import Region, Severity, Threat, ThreatType
 logger = logging.getLogger(__name__)
 
 FEEDS = {
-    "ESET WeLiveSecurity": "https://www.welivesecurity.com/feed/",
+    # 12/2026: старі URL (welivesecurity.com/feed/, blog.certfa.com/feed)
+    # віддавали HTML замість RSS (ботозахист) → bozo + 0 entries.
+    "ESET WeLiveSecurity": "https://www.welivesecurity.com/en/rss/feed/",
     "Cisco Talos Intelligence": "https://blog.talosintelligence.com/rss/",
-    "CERTFA Lab": "https://blog.certfa.com/feed",
+    "CERTFA Lab": "https://blog.certfa.com/index.xml",
     "Recorded Future Insikt": "https://www.recordedfuture.com/feed",
     "Chainalysis": "https://blog.chainalysis.com/feed/",
 }
