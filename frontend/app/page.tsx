@@ -95,7 +95,7 @@ export default function DashboardPage() {
   const lastUpdate = stats?.last_update ? formatLastUpdate(stats.last_update, lang, t) : t.sections.loading;
 
   // Живі емоції агента за даними (ТЗ 5.3): завантаження → thinking,
-  // немає даних/без дій 60с → sleepy, помилка → sad (див. useAgentMood).
+  // немає даних/без дій 180с → sleepy, помилка → sad (див. useAgentMood).
   const agentMood = useAgentMood({
     loading,
     empty: !loading && !stats,
@@ -226,7 +226,7 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-4">
               {/* Ліва сітка: ряди однакової висоти (auto-rows-fr) — усі 8 вікон
                   одного розміру; AI-колонка тягнеться рівно на 2 ряди */}
-              <div className="grid grid-cols-2 gap-2 auto-rows-fr sm:gap-2.5 md:grid-cols-4" data-agent-cards>
+              <div className="grid grid-cols-2 gap-2 auto-rows-fr sm:gap-2.5 md:grid-cols-4">
                 {/* Р СЏРґ 1 */}
                 <div data-agent-target="critical"><StatCard label={t.stats.critical} value={stats?.critical_threats ?? "—"} accent="critical" icon={<BoltIcon />} delay={0} hint={(t as any).statsHints?.critical} /></div>
                 <div data-agent-target="active"><StatCard label={t.stats.active} value={stats?.active_exploits ?? "—"} accent="warning" icon={<TargetIcon />} delay={60} hint={(t as any).statsHints?.active} /></div>

@@ -66,9 +66,8 @@
 ├── frontend/
 │   ├── app/           # страницы: /, /ai, /ddos, /phishing, /records, /sources, /updates, /support
 │   ├── components/    # TopNav, AdminShell, StatCard, ThreatTable, DdosMap, ThreatMap,
-│   │                  # ActorSankey, SponsorChart, VendorChart, ParticleField, ai/, agent/
-│   ├── components/agent/  # Agent, AgentProvider, agentMachine, useAgentMood,
-│   │                      # AgentLinkLayer, AgentRoamer
+│   │                  # ActorSankey, SponsorChart, VendorChart, ai/, agent/
+│   ├── components/agent/  # Agent, agentMachine, useAgentMood, AgentLinkLayer
 │   └── lib/           # api, types, i18n, dates(parseApiDate), color, countries, worldGeo
 ├── database/          # документация схем БД (справочник)
 ├── migrations/        # Alembic
@@ -147,10 +146,10 @@ Rate limit — `security.rate_limit_middleware`. Только GET/POST.
 
 ## 9. Фронтенд-оболочка
 
-`layout.tsx` → `LanguageProvider → AgentProvider → AdminShell(TopNav) → page`.
-Фон: cyber-grid + ParticleField (см. `01-DESIGN.md` §7).
+`layout.tsx` → `LanguageProvider → AdminShell(TopNav) → page` (фон — матовый чёрный,
+без ParticleField/cyber-grid; см. `01-DESIGN.md` §7).
 Страница: PageHeader (h1) → контент `max-w-1600` → футер-полоска.
-Агент: `Agent` (логотип) + `AgentRoamer` (гастролёр); сцена ноутбука — `AgentLinkLayer`.
+Агент: один живой `<Agent>` в логотипе; сцена ноутбука — `AgentLinkLayer`.
 Эмоции: `useAgentMood(signals)` → `moodFromSignals()` с приоритетом из ТЗ.
 
 ---
@@ -207,9 +206,9 @@ rootkit, критичн, вимага, атакують, експлуатуєт�
 | 5 | «Країни-цілі» на английском при украинском UI | ✅ `countryName()` + `t.map.countries` |
 | 6 | Окно AI-аналіз не было уменьшено (предыдущая правка не применилась) | ✅ переписано: компактная колонка, `h-full` вровень с левыми окнами, превью 2 строки, теги 9px |
 | 7 | Глаза «слипались» при hover | ✅ на hover сценки отключены, дуги открыты |
-| 8 | Движения рывками | ✅ пружина K=0.1/D=0.82, моргание ~300 мс |
+| 8 | Движения рывками | ✅ **оновлено v2.0**: чистий CSS (без rAF), моргання 160 мс, погляд 700 мс |
 | 9 | Не было ноутбука/кабеля | ✅ `laptop` + `AgentLinkLayer` + сцена 45–90 с |
-| 10 | Не было роумера | ✅ `AgentRoamer` подключён, прячется на время сцены |
+| 10 | Не было роумера | ✅ `AgentRoamer` підключено ізольовано → потім **видалено як мертвий код** (лишається один живий агент у логотипі) |
 | 11 | `.env` мог утечь | ✅ `.gitignore` покрывает `.env`, `.env.local`, `data/*.db`, `*.tsbuildinfo`; проверено `git check-ignore` + grep staged |
 
 Известные ограничения: внешние таймауты коллекторов (ACSC/OTX/EG-CERT/CERTFA) — фолбэки,

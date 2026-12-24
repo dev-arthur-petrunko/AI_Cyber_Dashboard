@@ -8,7 +8,7 @@
 //   Синхронізовано … · N записів у базі» — статус у меню, як просив користувач.
 // - < 1100px частина пунктів ховається у випадаюче «Ще ▾»; < 768px — бургер
 //   з повноекранним меню (анімація появи).
-// - Справа: LanguageToggle, ThemeToggle, кнопка оновлення (⟳) з actions сторінки.
+// - Справа: LanguageToggle, ThemeToggle, actions сторінки (кнопку ⟳ прибрано).
 
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";

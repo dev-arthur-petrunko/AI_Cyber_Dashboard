@@ -74,8 +74,8 @@
    CYBER  (агент)  SENTINEL     ← все CAPS, выше центра (mt: 7vh)
 ```
 
-- Без круглых скобок (убраны), агент между словами, шрифт `font-black uppercase tracking-[0.1em]`,
-  размеры `text-2xl → sm:text-4xl → lg:text-5xl`; агент `size 56 → 72 → 88`.
+- Без круглых скобок (убраны), агент между словами, шрифт `font-black uppercase tracking-[0.04em]`,
+  размеры `text-3xl → sm:text-5xl → lg:text-6xl`; агент `54 → 68 → 84px`.
 
 ---
 
@@ -92,7 +92,7 @@
 ```
 
 `data-agent-target`: `critical, active, new24, epss, ua, records, sources, ai` —
-эти метки используются ноутбук-сценой и роумер-агентом.
+эти метки использует ноутбук-сцена (`AgentLinkLayer`); роумер-агент удалён.
 
 ---
 
@@ -110,18 +110,16 @@
 
 ## 7. Фон и производительность
 
-- Удалены 5 цветных `glow-orb` и `scanline`; осталась `cyber-grid` (56px, радиальный mask, `--grid-line`).
-- **ParticleField** (Canvas): только серые узлы/линии, альфа **8–15%**;
-  гекс-сетка кэшируется в off-screen canvas (1 раз на resize, не каждый кадр);
-  один `strokeStyle` на проход линий вместо ~5000 `createLinearGradient`;
-  пауза по `visibilitychange`.
+- **Фон — матовый чёрный `#050505` без анимаций/частиц** (запрос владельца v2.0):
+  убраны `ParticleField` (Canvas, ~330 строк), `cyber-grid`, 5 цветных `glow-orb`
+  и `scanline`. Остались только семантические токены `--accent-line` и т.п.
 
 ---
 
 ## 8. Агент — живой персонаж
 
-**Файлы**: `components/agent/Agent.tsx`, `AgentProvider.tsx`, `agentMachine.ts`, `useAgentMood.ts`,
-`AgentLinkLayer.tsx`, `AgentRoamer.tsx`.
+**Файлы**: `components/agent/Agent.tsx`, `agentMachine.ts` (только `Mood` + `MOOD_RANK`),
+`useAgentMood.ts`, `AgentLinkLayer.tsx`.
 
 ### 8.1 Внешний вид (по референсам)
 Белая сфера с бликом сверху-слева (в светлой теме — тёмно-серая сфера), **чёрные капсулы-глаза**,
@@ -134,20 +132,20 @@
 
 ### 8.3 Привязка к данным (`useAgentMood`)
 `loading → thinking`, `нет данных / idle 180с → sleepy`, `ошибка backend → sad`,
-`criticalRise → angry`, `ddosUp → alert`; клик по агенту = обновление.
+`criticalRise → angry`, `ddosUp → alert`; hover/click по агенту → `happy` + прыжок (override 1.2 с).
 
-### 8.4 Движения (реализация — ОДИН `requestAnimationFrame`)
-- **Плавная пружина** (критическое затухание K=0.1, D=0.82): взгляд двигается плавно, без рывков.
-- **Рандомные сценки** каждые 4–9 с (9 вариантов): вниз/вверх/вбок/вниз-вбок/центр,
-  щурится, подмигивает (~650 мс), недоверчивый взгляд.
-- **Морганное медленное**: цикл ~300 мс + плавные переходы (lerp 0.22/0.18), интервал 3.5–7.5 с,
-  иногда двойное; **на hover не сцыкается** (сценки приостанавливаются, глаза открыты).
-- **Hover → смеётся** (дуги) **и прыгает** (ключевые кадры присядь→полёт→приземление→отскок с easing);
+### 8.4 Движения (реализация — ЧИСТЫЙ CSS, JS только ставит цели)
+- **Никакого rAF внутри агента**: JS ставит цель/класс, плавность — CSS-переходы
+  и keyframes (композитор, GPU), поэтому нет рывков при GC/re-render/120 Гц.
+- **Случайные сценки каждые 2.4–5.6 с** (11 шт.): вниз/вверх/вбок/вниз-вбок/недоверчивый,
+  щурится, подмигивает, **кружение** (глаза уходят за сферу, clipPath),
+  **удивлення** (подскок купола squash&stretch), центр. Переход взгляда — **700 мс ease-out**.
+- **Моргання ~160 мс** (закрытие 60 мс + пауза 40 мс + открытие 60 мс), интервал 3–6 с
+  (7–14 с для `sleepy`/`sad`); **на hover не «слипается»** (сценки приостановлены, глаза открыты).
+- **Hover → смеётся** (дуги `^ ^`) **и прыгает** (keyframes присядь→полёт→приземление→отскок);
   click → тот же прыжок.
-- Дыхание ±2%, качание корпуса, тряска при angry.
-- Реализация без CSS `@keyframes` поверх SVG-`transform` (это и было причиной «глюков»):
-  все значения — `setAttribute` в одном rAF; пауза при скрытой вкладке;
-  `prefers-reduced-motion` → статика (только форма глаз/цвет).
+- Покачивание купола ±2.5°, наклон по эмоции, дрожь при angry; **дыхание выключено** (запрос владельца).
+- `prefers-reduced-motion` → статика (только форма глаз/цвет).
 
 ### 8.5 Ноутбук-сцена (ТЗ 4.1)
 - Раз в **45–90 с** (рандомно): агент раскрывает ноутбук (scaleY от точки, 350 мс, пружина),
@@ -156,22 +154,19 @@
   линия рисуется 450 мс, по ней бегут 3 «пакета данных», окно получает пульсирующую
   рамку + плашку **«ANALYZING…»** (i18n, 5 языков).
 - `AgentLinkLayer`: `fixed`, `pointer-events:none`, `z-20` (контент → слой → шапка z-30),
-  координаты пересчитываются не чаще кадра, при scroll/resize; <768px линии не рисуются.
+  вся геометрия (кривая, пакеты, рамка карточки, метка) — **один rAF-цикл до конца сцены**
+  (кабель тянется за скроллом/ресайзом); <768px линии не рисуются.
 - Сцена завершается закрытием ноутбука (якорь → `null` → линия исчезает).
-
-### 8.6 Роумер-агент (ТЗ 5.5)
-`AgentRoamer`: раз в **20–40 с** «схлопывается» (250 мс) и появляется в другой карточке
-(те же `data-agent-target`); иногда **выглядывает из-за края** (clip-path). На время
-ноутбук-сцены прячется → **на экране максимум 2 агента** (логотип + один).
 
 ---
 
 ## 9. Анимационные токены
 
-Ключевые `@keyframes` в `globals.css`: `fade-in-up, fade-in, slide-in-right, pulse-glow, shimmer,
-count-pulse, float, scan-line, glow-pulse, gradient-shift, scale-in, slide-up-fade, rotate-slow,
-flicker, float, drift (glow-orb), scanline-scroll, ddos-arc-dash, rotate-gradient (conic-рамка),
-agent-shake, roamer-pop, agent-ring-pulse, skeleton-pulse, ai-card-enter (blur-in 0.6s).
+Ключевые `@keyframes` в `globals.css`: `fade-in-up, fade-in, slide-in-right, scale-in,
+slide-up-fade, globe-orbit, globe-drift, shield-pulse-kf, ai-card-enter (blur-in 0.6s),
+skeleton-pulse, spin, ddos-dash`; в `Agent.tsx` — `ag-jump-kf, ag-sway-kf, ag-spin-kf,
+ag-pop-kf, ag-shake-kf, ag-float-kf, ag-cl-kf, ag-cursor-kf`;
+в `AgentLinkLayer.tsx` — `agent-ring-pulse`.
 Скорость кнопок AI-секции: `160ms cubic-bezier(0.23,1,0.32,1)`, `:active scale(0.97)`.
 
 `@media (prefers-reduced-motion: reduce)` — глобально обнуляет анимации/переходы.

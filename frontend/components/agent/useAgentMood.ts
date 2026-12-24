@@ -2,7 +2,7 @@
 
 // Прив'язка емоцій агента до даних (ТЗ 5.3) + idle → sleepy.
 // Пріоритет: angry > alert > sad > thinking > happy > surprised > sleepy > neutral.
-// Surprised (hover) та click → happy керує сам <Agent/> через reducer.
+// Hover (усміх) та click → happy керує сам <Agent/> через тимчасовий override.
 
 import { useEffect, useMemo, useState } from "react";
 import { Mood, MOOD_RANK } from "./agentMachine";
@@ -39,7 +39,7 @@ export function moodFromSignals(s: AgentSignals): Mood {
 
 /**
  * dataMood для <Agent mood=…/>:
- * сигнали → за замовчуванням; idle >60с → sleepy (очі-лінійки НЕ ставимо —
+ * сигнали → за замовчуванням; idle >180с → sleepy (очі-лінійки НЕ ставимо —
  *  sleepy тепер малюється напівзаплющеними, але читабельними очима).
  */
 export function useAgentMood(signals: AgentSignals = {}): Mood {

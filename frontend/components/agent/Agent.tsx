@@ -6,28 +6,26 @@
 // через setAttribute — будь-який кадр, що пропустився (GC, re-render, 120 Гц
 // монітор проти 60), давав ривок. Тепер JS лише ставить ЦІЛІ/класи, а всю
 // плавність робить браузер: CSS-переходи та анімації (композитер, GPU,
-// незалежно від частоти кадрів). Жодного rAF усередині агента.
+// незалежно від частоти кадрів). Жодного безкінечного rAF-циклу в агенті.
 //
 // Поведіння:
-//  • випадкові сценки кожні 4–9 с: погляд униз/угору/вбік, щуріння,
-//    підмигування, недовірливий погляд — CSS-перехід погляду 650 мс;
-//  • повільне моргання (клас .blinking: закриття 150 мс, утримання,
-//    відкриття 260 мс), інтервал 3.5–7.5 с; на hover НЕ «злипається»;
+//  • випадкові сценки кожні 2.4–5.6 с: погляд униз/угору/вбік, щуріння,
+//    підмигування, недовірливий погляд, кружіння, удивлення — CSS-перехід
+//    погляду 700 мс ease-out;
+//  • моргання (клас .blinking: закриття 60 мс + пауза 40 мс + відкриття
+//    60 мс ≈ 160 мс за спекою), інтервал 3–6 с (7–14 с для sleepy/sad);
+//    на hover НЕ «злипається»;
 //  • hover → сміється (очі-дуги «^ ^») + стрибок (CSS keyframes,
 //    squash&stretch, без конфлікту з SVG-transform — окремий wrapper);
 //  • angry → тіло червоніє (#E5322D, плавна затоплюваність 300 мс) + дрожі;
-//  • дихання/нахилення/гойдання — вкладені CSS-анімації;
+//  • нахилення/гойдання — вкладені CSS-переходи/анімації (дихання ВИМКНЕНО);
 //  • prefers-reduced-motion: статика (глобальний матч у globals.css).
 //
 // Ноутбук (prop laptop): CSS-розкриття з пружиною, рядки коду — CSS-анімація,
 // якір екрана (viewport-координати) → AgentLinkLayer для кабеля.
 
 import { useEffect, useId, useRef, useState } from "react";
-import type { Mood } from "./agentMachine";
-
-const RANK: Record<Mood, number> = {
-  angry: 0, alert: 1, sad: 2, thinking: 3, happy: 4, surprised: 5, sleepy: 6, neutral: 7,
-};
+import { MOOD_RANK, type Mood } from "./agentMachine";
 
 type Shape = { dx: number; dy: number; rx: number; ry: number; rot: number; scale: number; arc: boolean; arcH: number };
 
@@ -64,7 +62,7 @@ const MOOD_LOOK: Partial<Record<Mood, [number, number]>> = {
 };
 /** Стан щуріння. sleepy НЕ має давати рисок («- -»): сон уже дає очі-лінійки
  *  через shapeFor — тому sleepy прибрано з squint, щоб агент лишався «живим».
- *  Тонкі риски — ТІЛЬКИ миттєва сценка «щуриться» (~1.5 с раз на 4–9 с). */
+ *  Тонкі риски — ТІЛЬКИ миттєва сценка «щуриться» (раз на 2.4–5.6 с). */
 const MOOD_SQUINT: Partial<Record<Mood, number>> = { sad: 0.3, angry: 0.2 };
 
 /** Геометрія прямокутника ока. sq ≥ 0.5 (щуріння/сон) → ТОНКА ЛІНІЯ. */
@@ -77,7 +75,7 @@ function rectGeom(s: Shape, sq: number) {
 
 type Scene = { gx: number; gy: number; squint: number; wink: boolean; spin?: boolean; pop?: boolean };
 
-/** 9 випадкових сценок (плюс «центр»). */
+/** 11 сценок (включно з «центром»), з них дві спеціальні: кружіння й удивлення. */
 const SCENES: Scene[] = [
   { gx: 0, gy: 5.5, squint: 0, wink: false },      // униз
   { gx: 0, gy: -5.5, squint: 0, wink: false },     // угору
@@ -87,6 +85,8 @@ const SCENES: Scene[] = [
   { gx: 4, gy: 3, squint: 0, wink: false },        // униз-убік
   { gx: 0, gy: 0, squint: 0.65, wink: false },      // щуриться
   { gx: 0, gy: 0, squint: 0, wink: true },         // підмигує
+  { gx: 0, gy: 0, squint: 0, wink: false, spin: true }, // кружіння (очі за шар)
+  { gx: 0, gy: -1, squint: 0, wink: false, pop: true }, // удивлення (підскок)
   { gx: 0, gy: 0, squint: 0, wink: false },        // центр
 ];
 
@@ -151,7 +151,7 @@ export function Agent({
 
   // Фінальний mood (пріоритет з agentMachine)
   const mood: Mood = (() => {
-    if (ovr && performance.now() < ovr.until && RANK[ovr.mood] <= RANK[moodProp]) {
+    if (ovr && performance.now() < ovr.until && MOOD_RANK[ovr.mood] <= MOOD_RANK[moodProp]) {
       return ovr.mood;
     }
     return moodProp;
@@ -174,13 +174,13 @@ export function Agent({
           setScene(SCENES[Math.floor(Math.random() * SCENES.length)]);
         }
         next();
-      }, 2400 + Math.random() * 3200); // частіші погляди — «живіше»
+      }, 2400 + Math.random() * 3200); // 2.4–5.6 с — частіші погляди, «живіше»
     };
     next();
     return () => { alive = false; clearTimeout(t); };
   }, []);
 
-  // ── Повільне моргання: клас на <svg>, плавність — CSS ────────
+  // ── Моргання 160 мс: клас на <svg>, плавність — CSS ──────────
   useEffect(() => {
     if (reducedRef.current) return;
     let t1: ReturnType<typeof setTimeout>;
@@ -194,7 +194,7 @@ export function Agent({
         t2 = setTimeout(() => {
           el?.classList.remove("blinking");
           blink();
-        }, 40); // пауза 40 мс — разом ≈160 мс за спекою (60+40+60)
+        }, 100); // 100 мс класу = 60 мс закриття + 40 мс паузи; + 60 мс відкриття = рівно 160 мс (спека)
       }, (mood === "sleepy" || mood === "sad" ? 7000 + Math.random() * 7000 : 3000 + Math.random() * 3000));
     };
     blink();
@@ -258,18 +258,6 @@ export function Agent({
   const eyeTransform = (s: Shape, x0: number) =>
     `translate(${x0 + s.dx}px, ${EYE_Y + s.dy}px) rotate(${s.rot}deg) scale(${s.scale})`;
 
-  /** Геометрія прямокутника ока з урахуванням щуріння (перехід — CSS). */
-  const rectStyle = (s: Shape, blinkOpen = true): React.CSSProperties => {
-    const sq = squint;
-    const w = 2 * s.rx * (1 + 0.12 * sq);
-    const h = Math.max(0.6, 2 * s.ry * (blinkOpen ? 1 : 0.06) * (1 - 0.6 * sq));
-    return {
-      x: -w / 2, y: -h / 2, width: w, height: h, rx: Math.min(w, h) / 2,
-      fill: eyeColor,
-      transition: "all 280ms cubic-bezier(0.22,1,0.36,1)",
-    } as React.CSSProperties;
-  };
-
   const tilt = mood === "thinking" ? -5 : mood === "sad" ? 4 : 0;
   const sink = mood === "sad" ? 1.5 : 0;
   const sway = mood !== "angry"; // гойдається майже завжди — агент «живий»
@@ -277,7 +265,6 @@ export function Agent({
   return (
     <svg
       ref={svgRef}
-      data-agent-svg
       viewBox="0 0 40 46"
       width={size}
       height={size * 1.15}
@@ -308,7 +295,6 @@ export function Agent({
           <stop offset="70%" stopColor="#E5322D" />
           <stop offset="100%" stopColor="#B71C1C" />
         </radialGradient>
-        {/* Кліп купола — для «кружіння» (очі йдуть за шар) */}
         {/* Кліп купола для «кружіння»: коло в ЛОКАЛЬНІЙ системі очей
             (центр = центр купола) — БЕЗ зсуву, інакше очі зрізаються. */}
         <clipPath id={`ag-clip-${uid}`}>
@@ -328,7 +314,7 @@ export function Agent({
           <g className={sway ? "ag-sway" : undefined} style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}>
             {/* Нахил емоції (CSS-перехід) */}
             <g style={{ transform: `rotate(${tilt}deg)`, transformBox: "fill-box", transformOrigin: "50% 100%", transition: "transform 600ms cubic-bezier(0.22,1,0.36,1)" }}>
-              {/* Дихання */}
+              {/* Удивлення (підскок) / колись — дихання (вимкнено) */}
               <g className={scene.pop ? "ag-pop" : undefined} style={{ transformBox: "fill-box", transformOrigin: "50% 55%" }}>
                 {/* Дрожі angry */}
                 <g className={mood === "angry" ? "ag-shake" : undefined}>
@@ -338,7 +324,7 @@ export function Agent({
                   <ellipse cx={-4.5} cy={-7} rx={8.5} ry={6} fill={`url(#ag-gloss-${uid})`} />
                   <circle r={16} fill="none" stroke="rgba(0,0,0,0.12)" strokeWidth={0.6} />
 
-                  {/* Погляд: одна ціль — CSS-перехід 650 мс (пружний) */}
+                  {/* Погляд: одна ціль — CSS-перехід 700 мс ease-out */}
                   <g className={scene.spin ? "ag-spin" : undefined} clipPath={`url(#ag-clip-${uid})`} style={{ transform: `translate(${gx}px, ${gy}px)`, transformBox: "fill-box", transformOrigin: "50% 50%", transition: "transform 700ms cubic-bezier(0.22,1,0.36,1)" }}>
                     {/* Моргання (клас .blinking на <svg>) */}
                     {/* Моргання 160 мс — очі швидко «ниряють» за пол */}
