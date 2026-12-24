@@ -6,8 +6,9 @@ import { useTranslation } from "@/components/LanguageContext";
 import { parseApiDate } from "@/lib/dates";
 import { AiDigestCard, AiIntelligenceCard, AiUkraineCard } from "@/components/ai/AiCards";
 import { UaFlag } from "@/components/UaFlag";
+import { API_BASE } from "@/lib/env";
 
-const PYTHON_API = process.env.NEXT_PUBLIC_PYTHON_API || "http://127.0.0.1:8010";
+const PYTHON_API = API_BASE;
 
 interface AiStatus {
   cached: string[];

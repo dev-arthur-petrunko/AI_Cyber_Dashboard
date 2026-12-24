@@ -5,8 +5,9 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "@/components/LanguageContext";
 import { UaFlag } from "@/components/UaFlag";
 import { parseApiDate } from "@/lib/dates";
+import { API_BASE } from "@/lib/env";
 
-const PYTHON_API = process.env.NEXT_PUBLIC_PYTHON_API || "http://127.0.0.1:8010";
+const PYTHON_API = API_BASE;
 
 interface AiData {
   analysis: string;

@@ -7,6 +7,7 @@ import { SeverityBadge, ExploitMaturityBadge } from "./SeverityBadge";
 import { useTranslation } from "./LanguageContext";
 import { Translations, Language } from "@/lib/i18n";
 import { parseApiDate } from "@/lib/dates";
+import { API_BASE } from "@/lib/env";
 
 type TranslationDict = Translations[Language];
 
@@ -40,7 +41,7 @@ async function fetchExplanation(threatId: number): Promise<Explanation | null> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 15_000);
   try {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+    const apiUrl = API_BASE;
     const resp = await fetch(`${apiUrl}/threats/${threatId}/explain`, { signal: controller.signal });
     if (!resp.ok) return null;
     return await resp.json();

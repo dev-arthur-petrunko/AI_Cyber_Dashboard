@@ -1,8 +1,9 @@
 import { Stats, Threat, Region, Timeline, Severity, ExploitMaturity, DdosStats, DdosLayer } from "./types";
 import { parseApiDate } from "./dates";
+import { API_BASE } from "./env";
 import curatedRaw from "../../data/curated_threats.json";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_URL = API_BASE;
 // Render free tier може прокидатися до хвилини. Ліміт у 2 секунди завжди
 // показував демо-дані після простою, хоча API вже завантажував актуальні дані.
 const API_TIMEOUT_MS = 55_000;

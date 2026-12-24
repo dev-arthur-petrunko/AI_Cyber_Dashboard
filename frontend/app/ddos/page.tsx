@@ -6,8 +6,9 @@ import { DdosMap } from "@/components/DdosMap";
 import { useTranslation } from "@/components/LanguageContext";
 import { countryName } from "@/lib/countries";
 import type { DdosLayer, DdosStats } from "@/lib/types";
+import { API_BASE } from "@/lib/env";
 
-const PYTHON_API = process.env.NEXT_PUBLIC_PYTHON_API || "http://127.0.0.1:8010";
+const PYTHON_API = API_BASE;
 
 type Side = "targets" | "origins";
 

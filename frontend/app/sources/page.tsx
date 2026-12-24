@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AdminShell } from "@/components/AdminShell";
 import { useTranslation } from "@/components/LanguageContext";
 import sources from "../../../data/sources_status.json";
+import { API_BASE } from "@/lib/env";
 
 interface SourceItem {
   name: string;
@@ -38,7 +39,7 @@ export default function SourcesPage() {
   useEffect(() => {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 15_000);
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+    const apiUrl = API_BASE;
     fetch(`${apiUrl}/sources`, { cache: "no-store", signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {

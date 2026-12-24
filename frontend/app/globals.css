@@ -15,11 +15,7 @@
     --text-primary: #0A0A0A;
     --text-secondary: #404040;
     --text-muted: #6B6B6B;
-    --glow-a: rgba(0, 0, 0, 0.03);
-    --glow-b: rgba(0, 0, 0, 0.02);
-    --glow-c: rgba(0, 0, 0, 0.03);
     --accent-line: rgba(0, 0, 0, 0.4);
-    --grid-line: rgba(0, 0, 0, 0.05);
     --sankey-halo: rgba(250, 250, 250, 0.9);
     /* Семантичні токени Tailwind (RGB-тріплети): темна гама на світлому */
     --bg-rgb: 250 250 250;
@@ -44,11 +40,7 @@
     --text-primary: #F5F5F5;
     --text-secondary: #B8B8B8;
     --text-muted: #8A8A8A;
-    --glow-a: rgba(255, 255, 255, 0.05);
-    --glow-b: rgba(255, 255, 255, 0.03);
-    --glow-c: rgba(255, 255, 255, 0.04);
     --accent-line: rgba(255, 255, 255, 0.4);
-    --grid-line: rgba(255, 255, 255, 0.04);
     --sankey-halo: rgba(5, 5, 5, 0.85);
     /* Семантичні токени Tailwind (RGB-тріплети): світла гама на чорному */
     --bg-rgb: 5 5 5;
@@ -112,48 +104,6 @@
   to { opacity: 1; transform: translateX(0); }
 }
 
-@keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
-  50% { box-shadow: 0 0 20px 4px rgba(255, 255, 255, 0.12); }
-}
-
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-
-@keyframes count-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.05); }
-}
-
-@keyframes border-flow {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-4px); }
-}
-
-@keyframes scan-line {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
-}
-
-@keyframes glow-pulse {
-  0%, 100% { opacity: 0.4; filter: blur(8px); }
-  50% { opacity: 0.8; filter: blur(12px); }
-}
-
-@keyframes gradient-shift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
 @keyframes scale-in {
   from { opacity: 0; transform: scale(0.9); }
   to { opacity: 1; transform: scale(1); }
@@ -162,17 +112,6 @@
 @keyframes slide-up-fade {
   from { opacity: 0; transform: translateY(24px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes rotate-slow {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-@keyframes flicker {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.8; }
-  25%, 75% { opacity: 0.9; }
 }
 
 .animate-fade-in-up {
@@ -187,31 +126,6 @@
   animation: slide-in-right 0.4s ease-out both;
 }
 
-.animate-pulse-glow {
-  animation: pulse-glow 3s ease-in-out infinite;
-}
-
-.animate-count-pulse {
-  animation: count-pulse 2s ease-in-out infinite;
-}
-
-.animate-float {
-  animation: float 3s ease-in-out infinite;
-}
-
-.animate-scan-line {
-  animation: scan-line 3s ease-in-out infinite;
-}
-
-.animate-glow-pulse {
-  animation: glow-pulse 3s ease-in-out infinite;
-}
-
-.animate-gradient-shift {
-  background-size: 200% 200%;
-  animation: gradient-shift 5s ease infinite;
-}
-
 .animate-scale-in {
   animation: scale-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -219,54 +133,6 @@
 .animate-slide-up-fade {
   animation: slide-up-fade 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-
-.animate-rotate-slow {
-  animation: rotate-slow 20s linear infinite;
-}
-
-/* ─── GlobeShield (планета + кібербез) ───────────────────────── */
-@keyframes globe-orbit {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-.globe-orbit {
-  animation: globe-orbit 12s linear infinite;
-  transform-origin: 19px 21px;
-}
-
-@keyframes globe-drift {
-  0% { transform: translateX(-5px); }
-  50% { transform: translateX(5px); }
-  100% { transform: translateX(-5px); }
-}
-.globe-drift {
-  animation: globe-drift 8s ease-in-out infinite;
-}
-
-@keyframes shield-pulse-kf {
-  0%, 100% { filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.35)); }
-  50% { filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.7)); }
-}
-.shield-pulse {
-  animation: shield-pulse-kf 2.6s ease-in-out infinite;
-}
-
-.animate-flicker {
-  animation: flicker 2s ease-in-out infinite;
-}
-
-.animate-shimmer {
-  background: linear-gradient(90deg, transparent 25%, rgba(255,255,255,0.1) 50%, transparent 75%);
-  background-size: 200% 100%;
-  animation: shimmer 2s ease-in-out infinite;
-}
-
-/* Staggered row animations */
-.stagger-1 { animation-delay: 0.05s; }
-.stagger-2 { animation-delay: 0.1s; }
-.stagger-3 { animation-delay: 0.15s; }
-.stagger-4 { animation-delay: 0.2s; }
-.stagger-5 { animation-delay: 0.25s; }
 
 /* ─── AI section animations (Apple/Emil design) ──────────────── */
 .ai-section {
@@ -298,21 +164,6 @@
 @keyframes skeleton-pulse {
   0%, 100% { opacity: 0.4; }
   50% { opacity: 0.7; }
-}
-
-/* Prose styling for AI analysis content */
-.prose-invert h2 + ul,
-.prose-invert h3 + ul {
-  margin-top: 0.5rem;
-}
-
-.prose-invert li {
-  padding: 0.25rem 0;
-  line-height: 1.5;
-}
-
-.prose-invert strong {
-  color: var(--text-primary, #e2e8f0);
 }
 
 /* ─── AI prose: rich markdown rendering ──────────────────────── */
@@ -472,8 +323,6 @@
   border-color: rgba(var(--signal, 0, 200, 150), 0.2);
   box-shadow: 0 0 20px rgba(var(--signal, 0, 200, 150), 0.05);
 }
-.stagger-6 { animation-delay: 0.3s; }
-
 /* ==== Футуристичний дизайн ==== */
 
 /* Скляні панелі: напівпрозорість + блюр + м'який неоновий контур */
@@ -515,16 +364,6 @@
   background: linear-gradient(90deg, transparent, var(--accent-line), transparent);
   opacity: 0.85;
   pointer-events: none;
-}
-
-/* Сітка-підкладка (cyber grid), згасає вниз */
-.cyber-grid {
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 56px 56px;
-  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 35%, transparent 78%);
-  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 35%, transparent 78%);
 }
 
 /* Неонове світіння тексту (поточний колір) */
@@ -570,38 +409,7 @@
   border-bottom-right-radius: 5px;
 }
 
-/* Повільний дрейф світлових орб на фоні */
-@keyframes drift {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(48px, -36px, 0) scale(1.12); }
-}
-.glow-orb {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(70px);
-  pointer-events: none;
-  animation: drift 18s ease-in-out infinite;
-}
-
-/* Сканлайн — тонка горизонтальна лінія що повзе вниз */
-.scanline {
-  background: linear-gradient(
-    transparent 0%,
-    transparent 49.5%,
-    rgba(255, 255, 255, 0.04) 50%,
-    transparent 50.5%,
-    transparent 100%
-  );
-  background-size: 100% 200%;
-  animation: scanline-scroll 8s linear infinite;
-  opacity: 0.6;
-}
-@keyframes scanline-scroll {
-  0% { background-position: 0 0; }
-  100% { background-position: 0 200%; }
-}
-
-/* Анімована градієнтна рамка (conic) */
+/* Градієнтна рамка (conic, статична) */
 @property --angle {
   syntax: "<angle>";
   initial-value: 0deg;
@@ -627,11 +435,6 @@
   /* Статична градієнтна рамка: безкінечне обертання градієнта прибрано
      (репейнт щокадрово був причиною мікролагів). */
   pointer-events: none;
-}
-
-/* Severity-барі з неоновим світінням */
-.severity-bar-glow {
-  box-shadow: 0 0 8px currentColor;
 }
 
 /* Кібер-пошук: світна рамка при фокусі */
