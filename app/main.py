@@ -18,6 +18,7 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(name)s %(message)s",
 )
+logger = logging.getLogger(__name__)
 
 from fastapi import Depends, FastAPI, HTTPException, Query  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware
@@ -114,7 +115,10 @@ def list_threat_actors(
     try:
         return {"items": search_groups(search, limit)}
     except Exception as error:
-        return {"items": [], "error": f"MITRE ATT&CK недоступний: {error}"}
+        # Логуємо повний текст у сервер, у відповідь — лише тип помилки,
+        # щоб не зливати деталі внутрішнього fetch (URL/бібліотеки).
+        logger.warning("threat-actors failed: %s", error)
+        return {"items": [], "error": "MITRE ATT&CK недоступний"}
 
 
 def _actor_search_conditions(actor: str) -> list:

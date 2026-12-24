@@ -21,6 +21,23 @@ router = APIRouter(prefix="/datasets", tags=["datasets"])
 _cache = TTLCache(maxsize=16, ttl=3600)
 
 
+def _scrub_errors(value):
+    """Прибирає сирий текст винятку з ключа "error" у payload.
+
+    payload з dataset_snapshots містить {"error": str(e)[:200]} з живих
+    URL-перевірок (URL/бібліотека/таймаут) — публічний API віддає лише
+    тип помилки, повний текст логує коллектор.
+    """
+    if isinstance(value, dict):
+        return {
+            k: ("<check failed>" if k == "error" and isinstance(v, str) else _scrub_errors(v))
+            for k, v in value.items()
+        }
+    if isinstance(value, list):
+        return [_scrub_errors(v) for v in value]
+    return value
+
+
 def _public(row: DatasetSnapshotORM) -> dict:
     return {
         "name": row.dataset_name,
@@ -31,7 +48,7 @@ def _public(row: DatasetSnapshotORM) -> dict:
         "freshness": row.freshness,
         "record_count": row.record_count,
         "last_checked": row.last_checked.replace(tzinfo=timezone.utc).isoformat(),
-        "payload": row.payload or {},
+        "payload": _scrub_errors(row.payload or {}),
     }
 
 

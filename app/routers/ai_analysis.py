@@ -762,7 +762,9 @@ def get_status():
         "next_refresh_in_hours": round(next_refresh_h, 1),
         "timezone": "Europe/Kyiv (UTC+2/+3)",
         "translating": sorted(_translating),
-        "translation_errors": dict(_translation_errors),
+        # Лічильник помилок перекладу без сирих текстів винятків
+        # (str(e) зовні міг зливати внутрішні деталі запиту Groq).
+        "translation_errors": len(_translation_errors),
     }
 
 
