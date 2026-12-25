@@ -18,6 +18,7 @@ import requests
 from app.collectors.base import BaseCollector
 from app.models.threat import Region, Severity, Threat, ThreatType
 from app.geoip import country_for_value, iso2_to_name
+from app.http_utils import sanitize_secrets
 
 logger = logging.getLogger(__name__)
 
@@ -112,7 +113,9 @@ class ShodanCollector(BaseCollector):
 
                 time.sleep(1.5)  # Rate limit: 1 req/sec
             except Exception as e:
-                logger.error("Shodan query '%s': %s", query, e)
+                # sanitize_secrets: URL запиту Shodan містить params.key=
+                # (API-ключ) у querystring — у логи він не потрапляє.
+                logger.error("Shodan query '%s': %s", query, sanitize_secrets(e))
 
         logger.info("Shodan: %d записів", len(threats))
         return threats

@@ -44,10 +44,14 @@ docs/       Design system · Architecture · Runbook
 
 - **Auto-update**: background scheduler runs the collection pipeline **every hour**
   (child process, tick 300 s, `next_due` recomputed after the run finishes).
+  Network fetches run **in parallel** (`PIPELINE_FETCH_WORKERS`, default 6);
+  DB writes stay sequential. Full run ≈ 4–5 min instead of ~10.
 - **40+ collectors**: NVD, CISA KEV, Exploit-DB, CERT-UA, RNBO, SSU, SSSCIP, MITRE ATT&CK,
   MISP Galaxy, OFAC SDN, ThreatFox, URLhaus, MalwareBazaar, VirusTotal, AlienVault OTX,
   Cloudflare Radar, PhishTank, OpenPhish, blocklists, RSS/CERT feeds and more.
 - **Graceful degradation**: one broken source never stops the pipeline.
+- **Secrets-safe logs**: API keys are stripped from error text before logging /
+  n8n notifications (`sanitize_secrets`).
 
 Full details: [docs/02-ARCHITECTURE.md](docs/02-ARCHITECTURE.md) ·
 Design tokens & animations: [docs/01-DESIGN.md](docs/01-DESIGN.md)
@@ -70,6 +74,11 @@ npm run dev -- -p 3001
 
 Open **http://localhost:3001**.
 
+```bash
+# Smoke-тести (без мережі, на моках)
+.venv\Scripts\python -m pytest
+```
+
 ### Configuration
 
 Copy `.env.example` → `.env` and fill in your keys (Groq, Cloudflare Radar, VirusTotal,
@@ -84,6 +93,8 @@ Key options:
 | `ENABLE_COLLECT_SCHEDULER` | `1` | hourly background collection |
 | `COLLECT_INTERVAL_HOURS` | `1` | update period, hours |
 | `AI_RETRY_MINUTES` | `15` | retry missing AI analyses |
+| `PIPELINE_FETCH_WORKERS` | `6` | parallel network fetches per pipeline run (1 = sequential) |
+| `ADMIN_API_KEY` | off | enables `POST /ai/refresh` & `POST /phishing/examples/refresh` (`X-Admin-Key`) |
 | `ENABLE_API_DOCS` | off | expose `/docs` + OpenAPI |
 
 ---

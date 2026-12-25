@@ -19,6 +19,7 @@ import json
 import logging
 import os
 import socket
+import threading
 import time
 from pathlib import Path
 from urllib.parse import urlparse
@@ -35,26 +36,35 @@ _cache: dict[str, str] | None = None  # ip -> country (ISO2)
 _domain_cache: dict[str, str | None] = {}  # domain -> ip (або None, якщо не резолвиться)
 _last_request = 0.0
 
+# Пайплайн тягне колектори у кількох потоках (parallel fetch), тому кеш,
+# throttling і запис у файл — під одним замком. _cache_lock тримається також
+# під час мережевих запитів: ліміт ip-api (~15/хв) має бути глобальним,
+# а не «на потік».
+_cache_lock = threading.RLock()
+
 
 def _load_cache() -> dict[str, str]:
     global _cache
-    if _cache is None:
-        try:
-            if CACHE_PATH.exists():
-                _cache = json.loads(CACHE_PATH.read_text(encoding="utf-8"))
-            else:
+    with _cache_lock:
+        if _cache is None:
+            try:
+                if CACHE_PATH.exists():
+                    _cache = json.loads(CACHE_PATH.read_text(encoding="utf-8"))
+                else:
+                    _cache = {}
+            except (OSError, ValueError):
                 _cache = {}
-        except (OSError, ValueError):
-            _cache = {}
-    return _cache
+            return _cache
+        return _cache
 
 
 def _save_cache() -> None:
-    try:
-        CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
-        CACHE_PATH.write_text(json.dumps(_cache, ensure_ascii=False), encoding="utf-8")
-    except OSError:
-        pass
+    with _cache_lock:
+        try:
+            CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+            CACHE_PATH.write_text(json.dumps(_cache, ensure_ascii=False), encoding="utf-8")
+        except OSError:
+            pass
 
 
 def _throttle() -> None:
@@ -85,29 +95,30 @@ def resolve_domain(domain: str) -> str | None:
 def country_for_ip(ip: str) -> str | None:
     """Геолокація IP → ISO2-код країни (з кешем на диску)."""
     cache = _load_cache()
-    if ip in cache:
-        return cache[ip] or None
+    with _cache_lock:
+        if ip in cache:
+            return cache[ip] or None
 
-    _throttle()
-    try:
-        resp = requests.post(
-            GEO_API_BATCH,
-            json=[ip],
-            timeout=15,
-            headers={"User-Agent": "ua-cyber-dashboard/0.1"},
-        )
-        data = resp.json()
-        if isinstance(data, list) and data:
-            rec = data[0]
-            country = rec.get("countryCode") if rec.get("status") == "success" else None
-        else:
+        _throttle()
+        try:
+            resp = requests.post(
+                GEO_API_BATCH,
+                json=[ip],
+                timeout=15,
+                headers={"User-Agent": "ua-cyber-dashboard/0.1"},
+            )
+            data = resp.json()
+            if isinstance(data, list) and data:
+                rec = data[0]
+                country = rec.get("countryCode") if rec.get("status") == "success" else None
+            else:
+                country = None
+        except (requests.RequestException, ValueError, KeyError):
             country = None
-    except (requests.RequestException, ValueError, KeyError):
-        country = None
 
-    cache[ip] = country or ""
-    _save_cache()
-    return country or None
+        cache[ip] = country or ""
+        _save_cache()
+        return country or None
 
 
 def country_for_value(value: str) -> str | None:
@@ -157,60 +168,61 @@ def prefetch_countries(values) -> None:
     батчуються. Усі результати пишуться у data/geo_cache.json — після
     виклику country_for_value() відповідає з кешу миттєво.
     """
-    cache = _load_cache()
-    to_batch: list[str] = []
-    seen: set[str] = set()
+    with _cache_lock:
+        cache = _load_cache()
+        to_batch: list[str] = []
+        seen: set[str] = set()
 
-    for raw in values:
-        if not raw:
-            continue
-        value = str(raw).strip()
-        if "://" in value or value.startswith("www."):
-            host = urlparse("//" + value if value.startswith("www.") else value).netloc
-            value = host or value
-        if not value or value in seen:
-            continue
-
-        if _is_ip(value):
-            seen.add(value)
-            if value not in cache:
-                to_batch.append(value)
-        else:
-            ip = resolve_domain(value)
-            if ip and ip not in seen:
-                seen.add(ip)
-                if ip not in cache:
-                    to_batch.append(ip)
-
-    if not to_batch:
-        return
-
-    for i in range(0, len(to_batch), GEO_BATCH_SIZE):
-        chunk = to_batch[i : i + GEO_BATCH_SIZE]
-        _throttle()
-        try:
-            resp = requests.post(
-                GEO_API_BATCH,
-                json=chunk,
-                timeout=30,
-                headers={"User-Agent": "ua-cyber-dashboard/0.1"},
-            )
-            data = resp.json()
-        except (requests.RequestException, ValueError, KeyError):
-            logger.warning("prefetch_countries: batch %d IPs failed", len(chunk))
-            continue
-        if not isinstance(data, list):
-            continue
-        for rec in data:
-            if not isinstance(rec, dict) or "query" not in rec:
+        for raw in values:
+            if not raw:
                 continue
-            ip = str(rec.get("query") or "")
-            if not ip:
+            value = str(raw).strip()
+            if "://" in value or value.startswith("www."):
+                host = urlparse("//" + value if value.startswith("www.") else value).netloc
+                value = host or value
+            if not value or value in seen:
                 continue
-            country = rec.get("countryCode") if rec.get("status") == "success" else None
-            cache[ip] = country or ""
 
-    _save_cache()
+            if _is_ip(value):
+                seen.add(value)
+                if value not in cache:
+                    to_batch.append(value)
+            else:
+                ip = resolve_domain(value)
+                if ip and ip not in seen:
+                    seen.add(ip)
+                    if ip not in cache:
+                        to_batch.append(ip)
+
+        if not to_batch:
+            return
+
+        for i in range(0, len(to_batch), GEO_BATCH_SIZE):
+            chunk = to_batch[i : i + GEO_BATCH_SIZE]
+            _throttle()
+            try:
+                resp = requests.post(
+                    GEO_API_BATCH,
+                    json=chunk,
+                    timeout=30,
+                    headers={"User-Agent": "ua-cyber-dashboard/0.1"},
+                )
+                data = resp.json()
+            except (requests.RequestException, ValueError, KeyError):
+                logger.warning("prefetch_countries: batch %d IPs failed", len(chunk))
+                continue
+            if not isinstance(data, list):
+                continue
+            for rec in data:
+                if not isinstance(rec, dict) or "query" not in rec:
+                    continue
+                ip = str(rec.get("query") or "")
+                if not ip:
+                    continue
+                country = rec.get("countryCode") if rec.get("status") == "success" else None
+                cache[ip] = country or ""
+
+        _save_cache()
 
 
 def iso2_to_name(iso2: str) -> str:
