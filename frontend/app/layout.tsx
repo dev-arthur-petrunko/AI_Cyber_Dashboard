@@ -38,7 +38,7 @@ export function generateMetadata(): Metadata {
       siteName: "Cyber Sentinel",
       type: "website",
       locale: lang,
-      images: [{ url: "/og.png", width: 1200, height: 630, alt: "Cyber Sentinel" }],
+      images: [{ url: "/og.png", width: 1440, height: 900, alt: "Cyber Sentinel dashboard" }],
     },
     twitter: {
       card: "summary_large_image",
