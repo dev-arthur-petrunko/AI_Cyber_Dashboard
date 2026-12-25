@@ -45,8 +45,7 @@ def _latest_snapshot(db: Session, scope: str, metric_type: str) -> DdosSnapshotO
     if snapshot is None:
         raise HTTPException(
             status_code=404,
-            detail=f"Немає даних Cloudflare Radar для {scope}/{metric_type}. "
-            "Запустіть python -m app.pipeline",
+            detail=f"Немає даних Cloudflare Radar для {scope}/{metric_type}.",
         )
     return snapshot
 

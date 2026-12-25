@@ -8,6 +8,7 @@ API: https://otx.alienvault.com/api/
 """
 import logging
 import os
+import time
 from datetime import datetime
 from email.utils import parsedate_to_datetime
 
@@ -54,16 +55,26 @@ class AlienVaultOTXCollector(BaseCollector):
         seen_ids: set[str] = set()
 
         for query in UKRAINE_QUERIES:
-            try:
-                resp = requests.get(
-                    OTX_API_URL,
-                    params={"q": query, "limit": 10},
-                    headers=headers,
-                    timeout=(10, 20),
-                )
-                resp.raise_for_status()
-            except requests.RequestException as e:
-                logger.error("OTX fetch failed for query %s: %s", query, e)
+            resp = None
+            # 1 ретрай з паузою: OTX періодично «капає» з read timeout
+            # (1 з ~30 запитів в аудиті 12/2026) — друга спроба ловить гліч.
+            for attempt in range(2):
+                try:
+                    resp = requests.get(
+                        OTX_API_URL,
+                        params={"q": query, "limit": 10},
+                        headers=headers,
+                        timeout=(10, 20),
+                    )
+                    resp.raise_for_status()
+                    break
+                except requests.RequestException as e:
+                    if attempt == 0:
+                        time.sleep(3)
+                        continue
+                    logger.error("OTX fetch failed for query %s: %s", query, e)
+                    resp = None
+            if resp is None:
                 continue
 
             data = resp.json()

@@ -50,13 +50,15 @@ _PAGES = [
         source_name="SingCERT",
         url=ALERTS_URL,
         item_selector='div.flex.w-full.flex-col.gap-0 a[href*="/alerts-and-advisories/alerts/"]',
-        title_selector="h3 span.line-clamp-3",
+        # FIX 12/2026: "h3 span.line-clamp-3" знаходив 0/10 — на сторінці
+        # лише 1 <h3>, span.line-clamp-3 лежить НЕ під h3. Без h3 → 10/10.
+        title_selector="span.line-clamp-3",
     ),
     _Page(
         source_name="SingCERT Bulletins",
         url=BULLETINS_URL,
         item_selector='div.flex.w-full.flex-col.gap-0 a[href*="isomer-user-content"]',
-        title_selector="h3 span.line-clamp-3",
+        title_selector="span.line-clamp-3",
         limit=20,
     ),
 ]

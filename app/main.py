@@ -94,11 +94,9 @@ def on_startup():
 
 @app.get("/")
 def root():
-    return {
-        "service": "Cyber Sentinel API",
-        "docs": "/docs",
-        "endpoints": ["/health", "/stats", "/sources", "/threats", "/threats/{id}", "/ddos-stats"],
-    }
+    # Мінімальна інформація: без списку ендпоінтів (структурний розкрив
+    # публічного API; повна схема — лише за ENABLE_API_DOCS=1 → /docs).
+    return {"service": "Cyber Sentinel API"}
 
 
 @app.get("/health")

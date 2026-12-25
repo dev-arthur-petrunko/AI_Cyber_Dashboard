@@ -194,8 +194,8 @@
       "name": "YARAify",
       "url": "https://yaraify.abuse.ch",
       "status": "planned",
-      "problem": "API-запит yara_rules_recent повертає HTTP 404 — потрібне уточнення актуального формату запиту до API YARAify.",
-      "possible_solution": "Перевірити документацію yaraify.abuse.ch/api/ і додати колектор останніх YARA/ClamAV-правил для хантингу по MalwareBazaar-семплах.",
+      "problem": "API yaraify-api.abuse.ch повністю видалено (404 на всі endpoints, перевірено 12/2026) — колектора не існує.",
+      "possible_solution": "Стежити за відновленням API (https://yaraify.abuse.ch/) або використати інший індекс YARA-правил.",
       "description": "YARA/ClamAV-правила для хантингу по MalwareBazaar-самплах (той самий провайдер abuse.ch, ліцензія CC0)."
     },
     {
@@ -364,7 +364,7 @@
       "org": "ACSC",
       "url": "https://www.cyber.gov.au/about-us/view-all-content/alerts-and-advisories",
       "connection": "RSS (Alerts + Advisories)",
-      "status": "needs_setup",
+      "status": "active",
       "rss": "https://www.cyber.gov.au/rss/advisories",
       "requires_key": null,
       "problem": "Akamai стабільно блокує датацентрові IP (підтверджено незалежним джерелом, не тільки нашим колектором) — у базі 0 записів.",
@@ -399,7 +399,10 @@
     },
     {
       "name": "SingCERT (Сінгапур)",
-      "db_sources": ["SingCERT", "SingCERT Bulletins"],
+      "db_sources": [
+        "SingCERT",
+        "SingCERT Bulletins"
+      ],
       "country": "SG",
       "flag": "🇸🇬",
       "org": "SingCERT (CSA)",

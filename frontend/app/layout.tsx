@@ -27,9 +27,25 @@ function getLang(): Language {
 
 export function generateMetadata(): Metadata {
   const lang = getLang();
+  const description = translations[lang].meta.description;
   return {
     title: "Cyber Sentinel",
-    description: translations[lang].meta.description,
+    description,
+    keywords: ["cybersecurity", "threat intelligence", "Ukraine", "CVE", "DDoS", "phishing", "kibbezpeka"],
+    openGraph: {
+      title: "Cyber Sentinel — Real-time Threat Intelligence",
+      description,
+      siteName: "Cyber Sentinel",
+      type: "website",
+      locale: lang,
+      images: [{ url: "/og.png", width: 1200, height: 630, alt: "Cyber Sentinel" }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "Cyber Sentinel — Real-time Threat Intelligence",
+      description,
+      images: ["/og.png"],
+    },
   };
 }
 
