@@ -171,7 +171,19 @@ export function Agent({
           return r.bottom < 0 || r.top > window.innerHeight;
         })();
         if (!document.hidden && !offscreen) {
-          setScene(SCENES[Math.floor(Math.random() * SCENES.length)]);
+          // ФІКС: випадкова сцена МОЖЕ збігтися з поточною (1 з 11) — тоді
+          // «нічого не відбувається» 2.4–5.6 с, здається, що агент завис.
+          // Підбираємо іншу сцену, якщо жереб випав на ту саму.
+          setScene((prev) => {
+            let next = SCENES[Math.floor(Math.random() * SCENES.length)];
+            if (next === prev && SCENES.length > 1) {
+              const i = SCENES.indexOf(prev);
+              next = SCENES[
+                (i + 1 + Math.floor(Math.random() * (SCENES.length - 1))) % SCENES.length
+              ];
+            }
+            return next;
+          });
         }
         next();
       }, 2400 + Math.random() * 3200); // 2.4–5.6 с — частіші погляди, «живіше»
@@ -180,7 +192,18 @@ export function Agent({
     return () => { alive = false; clearTimeout(t); };
   }, []);
 
-  // ── Моргання 160 мс: клас на <svg>, плавність — CSS ──────────
+  // ── Моргання 160 мс: клас у СТАНІ React, не setAttribute ─────
+  // ФІКС: клас .blinking раніше JS додавав напряму на <svg>, яким володіє
+  // React (className-проп) — при re-render (зміна сцени/емоції) клас міг
+  // зникнути посеред моргання, і очі «кидалися» відкритими. Тепер це
+  // state → React гарантує, що клас і малюнок узгоджені.
+  // ФІКС 2: цикл стартує ОДИН раз на mount; dep [mood] перезапускав його
+  // на кожній зміні емоції (loading→neutral, hover) — моргання ставало
+  // хаотичним. Поточна емоція читается через moodRef (без рестарту).
+  const [blinking, setBlinking] = useState(false);
+  const moodRef = useRef(mood);
+  useEffect(() => { moodRef.current = mood; });
+
   useEffect(() => {
     if (reducedRef.current) return;
     let t1: ReturnType<typeof setTimeout>;
@@ -189,17 +212,24 @@ export function Agent({
     const blink = () => {
       t1 = setTimeout(() => {
         if (!alive) return;
-        const el = svgRef.current;
-        el?.classList.add("blinking");
+        setBlinking(true);
         t2 = setTimeout(() => {
-          el?.classList.remove("blinking");
+          if (!alive) return;
+          setBlinking(false); // 100 мс класу = 60 мс закриття + 40 мс паузи; + 60 мс відкриття = 160 мс (спека)
           blink();
-        }, 100); // 100 мс класу = 60 мс закриття + 40 мс паузи; + 60 мс відкриття = рівно 160 мс (спека)
-      }, (mood === "sleepy" || mood === "sad" ? 7000 + Math.random() * 7000 : 3000 + Math.random() * 3000));
+        }, 100);
+      }, moodRef.current === "sleepy" || moodRef.current === "sad"
+        ? 7000 + Math.random() * 7000
+        : 3000 + Math.random() * 3000);
     };
     blink();
-    return () => { alive = false; clearTimeout(t1); clearTimeout(t2); };
-  }, [mood]);
+    return () => {
+      alive = false;
+      clearTimeout(t1);
+      clearTimeout(t2);
+      setBlinking(false); // розмонтування — очі завжди відкриті
+    };
+  }, []);
 
   // ── Ноутбук: якір екрана після розкриття ─────────────────────
   useEffect(() => {
@@ -268,7 +298,7 @@ export function Agent({
       viewBox="0 0 40 46"
       width={size}
       height={size * 1.15}
-      className={`select-none ${className}`}
+      className={`select-none${blinking ? " blinking" : ""} ${className}`}
       style={{ overflow: "visible", cursor: onClick ? "pointer" : undefined }}
       onMouseEnter={handleEnter}
       onMouseLeave={handleLeave}

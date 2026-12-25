@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -37,7 +37,8 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [showDetails, setShowDetails] = useState(false);
   const [showIoc, setShowIoc] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
+  // (кнопку ⟳ прибрано з TopNav — стан refreshKey ставив лише видалений
+  //  обробник: dep-масив був мертвим, прибрано разом із нею)
   const [recentPage, setRecentPage] = useState(0);
   const [mapMode, setMapMode] = useState<MapMode>("threats");
   const [ddosLayer, setDdosLayer] = useState<DdosLayer>("layer7");
@@ -90,7 +91,8 @@ export default function DashboardPage() {
       setLoading(false);
     });
     return () => { cancelled = true; };
-  }, [refreshKey]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // оновлення — раз на mount (кнопку ⟳ прибрано, авто-рефреша нема)
 
   const lastUpdate = stats?.last_update ? formatLastUpdate(stats.last_update, lang, t) : t.sections.loading;
 
@@ -200,7 +202,10 @@ export default function DashboardPage() {
               <Agent
                 mood={agentMood}
                 size={54}
-                className="sm:h-[68px] sm:w-[68px] lg:h-[84px] lg:w-[84px]"
+                /* viewBox 40×46 — вузьке полотно; sm:w/h були КВАДРАТОМ,
+                   тож агент сплющувався і ноутбук наїжджав на SENTINEL.
+                   w-auto — браузер тримає пропорцію по атрибутах width/height. */
+                className="sm:h-[68px] sm:w-auto lg:h-[84px] lg:w-auto"
                 laptop={agentLaptop}
                 onLaptopAnchor={setAgentAnchor}
               />
@@ -227,12 +232,12 @@ export default function DashboardPage() {
               {/* Ліва сітка: ряди однакової висоти (auto-rows-fr) — усі 8 вікон
                   одного розміру; AI-колонка тягнеться рівно на 2 ряди */}
               <div className="grid grid-cols-2 gap-2 auto-rows-fr sm:gap-2.5 md:grid-cols-4">
-                {/* Р СЏРґ 1 */}
+                {/* Ряд 1 */}
                 <div data-agent-target="critical"><StatCard label={t.stats.critical} value={stats?.critical_threats ?? "—"} accent="critical" icon={<BoltIcon />} delay={0} hint={(t as any).statsHints?.critical} /></div>
                 <div data-agent-target="active"><StatCard label={t.stats.active} value={stats?.active_exploits ?? "—"} accent="warning" icon={<TargetIcon />} delay={60} hint={(t as any).statsHints?.active} /></div>
                 <div data-agent-target="new24"><StatCard label={t.stats.new24h} value={stats?.new_cve_24h ?? "—"} accent="signal" icon={<SparklesIcon />} delay={120} hint={(t as any).statsHints?.new24h} /></div>
                 <div data-agent-target="epss"><StatCard label={stats?.risk_label === "High/Critical" ? t.stats.highSeverity : t.stats.epssRisk} value={stats?.high_epss_risk ?? "—"} accent="warning" icon={<ChartIcon />} delay={180} hint={(t as any).statsHints?.epssRisk} /></div>
-                {/* Р СЏРґ 2 */}
+                {/* Ряд 2 */}
                 <div data-agent-target="ua"><StatCard label={t.stats.uaAlerts} value={stats?.ua_alerts ?? "—"} icon={<UaFlag className="h-5 w-8 rounded shadow-sm sm:h-6 sm:w-9" />} delay={240} hint={(t as any).statsHints?.uaAlerts} /></div>
                 {/* Вікно: AI-аналіз України (посилання) */}
                 <Link
