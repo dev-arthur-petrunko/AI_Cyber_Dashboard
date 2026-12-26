@@ -283,7 +283,9 @@ export function Agent({
   const squint = hover ? 0 : Math.max(scene.squint, MOOD_SQUINT[mood] ?? 0);
   const wink = !hover && scene.wink;
 
-  const eyeColor = isLight ? "#F5F5F5" : "#050505";
+  // Шар АУРА завжди світлий (градієнт #fff→#dfe6ff→#9c9cf5) — очі темні
+  // в обох темах (макет: fill #0a0a1e).
+  const eyeColor = "#0a0a1e";
   const sL = shapeFor(mood, -1);
   const sR = shapeFor(mood, 1);
 
@@ -312,15 +314,17 @@ export function Agent({
       aria-label="Agent"
     >
       <defs>
+        {/* Aurora: шар агента під колір логотипа CYBER/SENTINEL —
+            радіальний градієнт #fff → #dfe6ff → #9c9cf5 (спека ТЗ). */}
         <radialGradient id={`ag-sphere-dark-${uid}`} cx="35%" cy="30%" r="75%">
           <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="58%" stopColor="#E4E4E4" />
-          <stop offset="100%" stopColor="#9CA3AF" />
+          <stop offset="58%" stopColor="#DFE6FF" />
+          <stop offset="100%" stopColor="#9C9CF5" />
         </radialGradient>
         <radialGradient id={`ag-sphere-light-${uid}`} cx="35%" cy="30%" r="75%">
-          <stop offset="0%" stopColor="#3B3B3B" />
-          <stop offset="55%" stopColor="#262626" />
-          <stop offset="100%" stopColor="#0A0A0A" />
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="58%" stopColor="#DFE6FF" />
+          <stop offset="100%" stopColor="#9C9CF5" />
         </radialGradient>
         <radialGradient id={`ag-tint-${uid}`} cx="35%" cy="30%" r="75%">
           <stop offset="0%" stopColor="#FF6B66" />

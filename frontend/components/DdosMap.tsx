@@ -8,7 +8,7 @@
 // Нижче — звичний графік динаміки за 30 днів і атрибуція Cloudflare.
 // Дані приходять з API /ddos-stats (зрізи ddos_snapshots), live-запитів немає.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   geoDistance,
   geoGraticule10,
@@ -52,6 +52,7 @@ export function DdosMap({
   onCountrySelect,
   compact = false,
   mapWidth,
+  showTrend = true,
 }: {
   stats: DdosStats | null;
   layer: DdosLayer;
@@ -61,6 +62,9 @@ export function DdosMap({
   onCountrySelect: (code: string | null) => void;
   compact?: boolean;
   mapWidth?: number;
+  /** Графік «Динаміка за 30 днів» під планетою. На головній вимкнено —
+      він винесений у праву колонку (ТЗ 26.12.2026). */
+  showTrend?: boolean;
 }) {
   const { t } = useTranslation();
   const [isDark, setIsDark] = useState(false);
@@ -117,15 +121,6 @@ export function DdosMap({
       value: p.value,
     }));
   }, [tsView]);
-
-  const weekDelta = useMemo(() => {
-    if (chartData.length < 14) return null;
-    const sorted = [...chartData].sort((a, b) => a.date.localeCompare(b.date));
-    const sum = (arr: { value: number }[]) => arr.reduce((acc, p) => acc + p.value, 0);
-    const prev = sum(sorted.slice(-14, -7));
-    if (prev <= 0) return null;
-    return ((sum(sorted.slice(-7)) - prev) / prev) * 100;
-  }, [chartData]);
 
   const active =
     selectedCountry && mapData.some((d) => d.country === selectedCountry)
@@ -200,87 +195,11 @@ export function DdosMap({
         </div>
       )}
 
-      {/* Легенда: топ цілі + топ джерела (клік підсвічує країну) */}
-      <LegendGrid
-        title={`${t.map.ddos.targets} · L${layer === "layer7" ? "7" : "3"}`}
-        items={splitData.targets.slice(0, 4)}
-        color={CRITICAL}
-        active={active}
-        countryNames={countryNames}
-        onSelect={onCountrySelect}
-      />
-      <LegendGrid
-        title={`${t.map.ddos.origins} · L${layer === "layer7" ? "7" : "3"}`}
-        items={splitData.origins.slice(0, 4)}
-        color={ORIGIN}
-        active={active}
-        countryNames={countryNames}
-        onSelect={onCountrySelect}
-        className="mt-1.5"
-      />
+      {/* Легенда топ-країн під планетою ПРИБРАНА (ТЗ 26.12.2026): ці дані
+          є в правому вікні (міні-графік динаміки + «Країни: джерела та цілі»). */}
 
       {/* Динаміка атак за 30 днів + зміна за тиждень */}
-      {chartData.length > 0 && (
-        <div className="mt-4 rounded-lg border border-border bg-panel-raised p-3">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-bold text-text-secondary">{t.map.ddos.trend}</p>
-            {weekDelta !== null && (
-              <p className="flex items-center gap-1.5 text-xs font-semibold">
-                <span
-                  className={
-                    weekDelta > 0.05
-                      ? "text-critical"
-                      : weekDelta < -0.05
-                        ? ""
-                        : "text-text-muted"
-                  }
-                  style={weekDelta < -0.05 ? { color: SUCCESS } : undefined}
-                >
-                  {weekDelta > 0.05 ? "↑" : weekDelta < -0.05 ? "↓" : "≈"} {Math.abs(weekDelta).toFixed(1)}%
-                </span>
-                <span className="text-text-muted">{t.map.ddos.deltaWeek}</span>
-              </p>
-            )}
-          </div>
-          <div className={compact ? "h-40" : "h-56 sm:h-64"}>
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
-                <defs>
-                  <linearGradient id="ddosGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.35} />
-                    <stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)"} />
-                <XAxis
-                  dataKey="date"
-                  tick={{ fontSize: 9, fill: isDark ? "#8A94A6" : "#6B7280" }}
-                  tickLine={false}
-                  axisLine={false}
-                  minTickGap={28}
-                />
-                <YAxis
-                  tick={{ fontSize: 9, fill: isDark ? "#8A94A6" : "#6B7280" }}
-                  tickLine={false}
-                  axisLine={false}
-                  width={44}
-                  tickFormatter={(v: number) => `${v}%`}
-                />
-                <Tooltip
-                  contentStyle={{
-                    background: isDark ? "#1C1C1C" : "#FFFFFF",
-                    border: `1px solid ${isDark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.1)"}`,
-                    borderRadius: "0.75rem",
-                    fontSize: 11,
-                  }}
-                  formatter={(value: number) => [`${value.toFixed(2)}%`, t.map.ddos.share]}
-                />
-                <Area type="monotone" dataKey="value" stroke="#F5F5F5" strokeWidth={1.5} fill="url(#ddosGradient)" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      )}
+      {showTrend && <DdosTrend stats={stats} layer={layer} compact={compact} />}
 
       {attribution && (
         <p className="mt-3 text-right text-[10px] text-text-muted">
@@ -288,6 +207,123 @@ export function DdosMap({
           {` · ${attribution}`}
         </p>
       )}
+    </div>
+  );
+}
+
+/* ─── Міні-графік «Динаміка атак за 30 днів» ─────────────────────
+   Винесений з DdosMap (може рендеритися окремо у правій колонці
+   на головній). Дані — з /ddos-stats timeseries (без нових чисел). */
+
+export function DdosTrend({
+  stats,
+  layer,
+  compact = false,
+  bare = false,
+  heightClass,
+}: {
+  stats: DdosStats | null;
+  layer: DdosLayer;
+  /** Компактна висота (40) для /ddos. */
+  compact?: boolean;
+  /** Без власної рамки/фону — графік уже всередині картки панелі. */
+  bare?: boolean;
+  /** Явна висота графіка (напр. h-[100px] для міні-версії на головній). */
+  heightClass?: string;
+}) {
+  const { t } = useTranslation();
+  const [isDark, setIsDark] = useState(false);
+  const gid = useId().replace(/[^a-zA-Z0-9]/g, "");
+
+  useEffect(() => {
+    setIsDark(document.documentElement.classList.contains("dark"));
+    const observer = new MutationObserver(() =>
+      setIsDark(document.documentElement.classList.contains("dark"))
+    );
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => observer.disconnect();
+  }, []);
+
+  const tsView = stats?.[layer]?.metrics?.["timeseries"]?.view;
+  const chartData = useMemo(() => {
+    if (!tsView || !("points" in tsView)) return [];
+    return (tsView as { points: { date: string; value: number }[] }).points.map((p) => ({
+      date: p.date,
+      value: p.value,
+    }));
+  }, [tsView]);
+
+  const weekDelta = useMemo(() => {
+    if (chartData.length < 14) return null;
+    const sorted = [...chartData].sort((a, b) => a.date.localeCompare(b.date));
+    const sum = (arr: { value: number }[]) => arr.reduce((acc, p) => acc + p.value, 0);
+    const prev = sum(sorted.slice(-14, -7));
+    if (prev <= 0) return null;
+    return ((sum(sorted.slice(-7)) - prev) / prev) * 100;
+  }, [chartData]);
+
+  if (chartData.length === 0) return null;
+
+  return (
+    <div
+      className={
+        bare
+          ? ""
+          : "rounded-[20px] border border-border p-3"
+      }
+      style={bare ? undefined : { background: "var(--card)" }}
+    >
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-bold text-text-secondary">{t.map.ddos.trend}</p>
+        {weekDelta !== null && (
+          <p className="flex items-center gap-1.5 text-xs font-semibold">
+            <span
+              className={weekDelta > 0.05 ? "text-critical" : weekDelta < -0.05 ? "" : "text-text-muted"}
+              style={weekDelta < -0.05 ? { color: "var(--online)" } : undefined}
+            >
+              {weekDelta > 0.05 ? "↑" : weekDelta < -0.05 ? "↓" : "≈"} {Math.abs(weekDelta).toFixed(1)}%
+            </span>
+            <span className="text-text-muted">{t.map.ddos.deltaWeek}</span>
+          </p>
+        )}
+      </div>
+      <div className={heightClass ?? (compact ? "h-40" : "h-56 sm:h-64")}>
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+            <defs>
+              <linearGradient id={`ddosTrend${gid}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#5EE7FF" stopOpacity={0.35} />
+                <stop offset="100%" stopColor="#5EE7FF" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)"} />
+            <XAxis
+              dataKey="date"
+              tick={{ fontSize: 9, fill: isDark ? "#8A94A6" : "#6B7280" }}
+              tickLine={false}
+              axisLine={false}
+              minTickGap={28}
+            />
+            <YAxis
+              tick={{ fontSize: 9, fill: isDark ? "#8A94A6" : "#6B7280" }}
+              tickLine={false}
+              axisLine={false}
+              width={44}
+              tickFormatter={(v: number) => `${v}%`}
+            />
+            <Tooltip
+              contentStyle={{
+                background: isDark ? "#1C1C1C" : "#FFFFFF",
+                border: `1px solid ${isDark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.1)"}`,
+                borderRadius: "0.75rem",
+                fontSize: 11,
+              }}
+              formatter={(value: number) => [`${value.toFixed(2)}%`, t.map.ddos.share]}
+            />
+            <Area type="monotone" dataKey="value" stroke="#5EE7FF" strokeWidth={1.5} fill={`url(#ddosTrend${gid})`} />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 }

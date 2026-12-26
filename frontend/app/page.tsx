@@ -10,13 +10,12 @@ import { AdminShell } from "@/components/AdminShell";
 import { countryName, COUNTRY_TO_ISO } from "@/lib/countries";
 import { StatCard } from "@/components/StatCard";
 import { VendorChart } from "@/components/VendorChart";
-import { TopCountriesPanel } from "@/components/TopCountriesPanel";
 import { ActorSankey } from "@/components/ActorSankey";
 import { SponsorChart } from "@/components/SponsorChart";
 import { ThreatTable } from "@/components/ThreatTable";
 import { ThreatMap } from "@/components/ThreatMap";
 import { HudTitle } from "@/components/HudTitle";
-import { DdosMap } from "@/components/DdosMap";
+import { DdosMap, DdosTrend } from "@/components/DdosMap";
 import { UaFlag } from "@/components/UaFlag";
 import { AiPreviewCard } from "@/components/ai/AiCards";
 import { MethodologyPanel } from "@/components/MethodologyPanel";
@@ -164,15 +163,8 @@ export default function DashboardPage() {
   const recentPages = Math.max(1, Math.ceil(threats.length / RECENT_PAGE_SIZE));
   const pageThreats = threats.slice(recentPage * RECENT_PAGE_SIZE, (recentPage + 1) * RECENT_PAGE_SIZE);
 
-  // DDoS top items для панелі (Cloudflare Radar)
-  const ddosTopItems = (() => {
-    if (!ddosStats) return [];
-    const layer = ddosStats[ddosLayer];
-    const topMetric = ddosSide === "targets" ? "top_targets" : "top_origins";
-    const view = layer?.metrics?.[topMetric]?.view;
-    if (view && "items" in (view as any)) return (view as any).items as { country: string; value: number; code?: string }[];
-    return [];
-  })();
+  // (ddosTopItems прибрано — праву панель тепер займає DdosTrend,
+  //  країни-цілі живуть у блоці «Країни: джерела та цілі»)
 
   return (
     <AdminShell
@@ -200,14 +192,20 @@ export default function DashboardPage() {
               <span className="text-text-primary" style={{ textShadow: "var(--title-glow)" }}>
                 CYBER
               </span>
-              <Agent
-                mood={agentMood}
-                size={54}
-                /* viewBox 40×46 — пропорції тримаємо (w-auto), lg 92px як у макеті */
-                className="sm:h-[72px] sm:w-auto lg:h-[92px] lg:w-auto"
-                laptop={agentLaptop}
-                onLaptopAnchor={setAgentAnchor}
-              />
+              <span
+                /* Aurora: ціанове світіння агента під колір SENTINEL
+                   (макет: drop-shadow 0 0 22px rgba(94,231,255,.85)) */
+                className="inline-flex drop-shadow-[0_0_22px_rgba(94,231,255,0.75)]"
+              >
+                <Agent
+                  mood={agentMood}
+                  size={54}
+                  /* viewBox 40×46 — пропорції тримаємо (w-auto), lg 92px як у макеті */
+                  className="sm:h-[72px] sm:w-auto lg:h-[92px] lg:w-auto"
+                  laptop={agentLaptop}
+                  onLaptopAnchor={setAgentAnchor}
+                />
+              </span>
               <span
                 className="bg-clip-text text-transparent"
                 style={{ backgroundImage: "var(--accent-grad)" }}
@@ -321,6 +319,7 @@ export default function DashboardPage() {
                     selectedCountry={selectedCountry}
                     onCountrySelect={setSelectedCountry}
                     compact
+                    showTrend={false}
                   />
                 ) : (
                   <ThreatMap
@@ -429,30 +428,25 @@ export default function DashboardPage() {
 
                 <div className="card flex min-w-0 flex-1 flex-col min-h-0 overflow-hidden p-4 sm:p-5">
                   <HudTitle
-                    label={mapMode === "ddos" ? (ddosSide === "targets" ? t.map.ddos.targets : t.map.ddos.origins) : t.sections.topAttackerCountries}
+                    label={t.map.ddos.trend}
                     accent="signal"
                     className="mb-1"
                   />
                   <p className="mb-2 text-xs text-text-secondary sm:text-sm">
-                    {mapMode === "ddos" ? t.map.ddos.subtitle : t.sections.attackerCountriesSubtitle}
+                    {mapMode === "ddos"
+                      ? t.map.ddos.subtitle
+                      : lang === "uk"
+                        ? "Частка DDoS-трафіку за 30 днів (Cloudflare Radar); країни-цілі — у блоці «Країни: джерела та цілі» нижче."
+                        : lang === "de"
+                          ? "DDoS-Anteil über 30 Tage (Cloudflare Radar); Zielländer — im Block „Länder: Quellen und Ziele“ unten."
+                          : "DDoS share over 30 days (Cloudflare Radar); target countries — in the “Countries: sources and targets” block below."}
                   </p>
-                  {loading ? (
-                    <div className="flex h-64 items-center justify-center">
-                      <div className="h-8 w-8 spinner-glow" />
-                    </div>
-                  ) : (
-                    <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
-                      <TopCountriesPanel
-                        mode={mapMode}
-                        iocData={stats?.by_country ?? []}
-                        ddosData={ddosTopItems}
-                        ddosLayer={ddosLayer}
-                        ddosSide={ddosSide}
-                        selectedCountry={selectedCountry}
-                        onSelectCountry={setSelectedCountry}
-                      />
-                    </div>
-                  )}
+                  <div className="min-h-0 flex-1">
+                    {/* Міні-графік «Динаміка атак за 30 днів» (макет): той самий,
+                        що раніше був під планетою, тільки у правій колонці.
+                        Дані — /ddos-stats timeseries, без нових чисел. */}
+                    <DdosTrend stats={ddosStats} layer={ddosLayer} bare heightClass="h-full min-h-[140px]" />
+                  </div>
                 </div>
               </div>
             </div>
@@ -511,7 +505,11 @@ export default function DashboardPage() {
                 </div>
               ) : (
                 <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                  {(stats?.by_country ?? []).slice(0, 12).map((d) => {
+                  {(() => {
+                    // Частка країни від усіх згадувань (додано за ТЗ 26.12.2026)
+                    const all = stats?.by_country ?? [];
+                    const countryTotal = all.reduce((sum, x) => sum + x.count, 0) || 1;
+                    return all.slice(0, 12).map((d) => {
                     const code = COUNTRY_TO_ISO[d.country] ?? "";
                     const countryNames = t.map.countries as Record<string, string>;
                     const asSource = (stats?.ddos_origins ?? []).some(
@@ -520,6 +518,8 @@ export default function DashboardPage() {
                     const asTarget = (stats?.ddos_targets ?? []).some(
                       (o) => (o.code || "").toUpperCase() === code
                     );
+                    const pct = (d.count / countryTotal) * 100;
+                    const pctLabel = pct > 0 && pct < 0.1 ? "<0.1" : pct.toFixed(1).replace(/\.0$/, "");
                     return (
                       <div
                         key={d.country}
@@ -553,10 +553,14 @@ export default function DashboardPage() {
                         )}
                         <span className="ml-auto flex-shrink-0 font-mono text-sm font-bold text-text-primary">
                           {d.count}
+                          <span className="ml-1.5 font-normal text-text-muted" title="частка від усіх згадувань">
+                            {pctLabel}%
+                          </span>
                         </span>
                       </div>
                     );
-                  })}
+                    });
+                  })()}
                 </div>
               )}
               {/* Оговорки: дані + геолокація (без скорочень, з макета/існуючих
