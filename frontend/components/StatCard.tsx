@@ -54,7 +54,7 @@ export function StatCard({
       return;
     }
     const target = value;
-    const duration = 1200;
+    const duration = 700; // було 1200 — цифри довго «доїжджали»
     const startTime = performance.now();
 
     function animate(now: number) {

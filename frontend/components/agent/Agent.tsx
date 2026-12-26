@@ -15,8 +15,9 @@
 //  • моргання (клас .blinking: закриття 60 мс + пауза 40 мс + відкриття
 //    60 мс ≈ 160 мс за спекою), інтервал 3–6 с (7–14 с для sleepy/sad);
 //    на hover НЕ «злипається»;
-//  • hover → сміється (очі-дуги «^ ^») + стрибок (CSS keyframes,
-//    squash&stretch, без конфлікту з SVG-transform — окремий wrapper);
+//  • hover → сміється (очі-дуги «^ ^») і погляд у центр; БЕЗ стрибка
+//    (прохання власника). Стрибок (squash&stretch, без конфлікту з
+//    SVG-transform — окремий wrapper) лише по кліку;
 //  • angry → тіло червоніє (#E5322D, плавна затоплюваність 300 мс) + дрожі;
 //  • нахилення/гойдання — вкладені CSS-переходи/анімації (дихання ВИМКНЕНО);
 //  • prefers-reduced-motion: статика (глобальний матч у globals.css).
@@ -262,7 +263,8 @@ export function Agent({
   const handleEnter = () => {
     setHover(true);
     setOvr({ mood: "happy", until: Infinity });
-    triggerJump();
+    // Без стрибка на hover (прохання власника): наведення лише усміх +
+    // погляд у центр. Стрибок — тільки по кліку (handleClick).
   };
   const handleLeave = () => {
     setHover(false);
@@ -343,50 +345,50 @@ export function Agent({
           {/* Гойдання корпусу (спека ±2,5°) */}
           <g className={sway ? "ag-sway" : undefined} style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}>
             {/* Нахил емоції (CSS-перехід) */}
-            <g style={{ transform: `rotate(${tilt}deg)`, transformBox: "fill-box", transformOrigin: "50% 100%", transition: "transform 600ms cubic-bezier(0.22,1,0.36,1)" }}>
+            <g style={{ transform: `rotate(${tilt}deg)`, transformBox: "fill-box", transformOrigin: "50% 100%", transition: "transform 400ms cubic-bezier(0.16, 1, 0.3, 1)" }}>
               {/* Удивлення (підскок) / колись — дихання (вимкнено) */}
               <g className={scene.pop ? "ag-pop" : undefined} style={{ transformBox: "fill-box", transformOrigin: "50% 55%" }}>
                 {/* Дрожі angry */}
                 <g className={mood === "angry" ? "ag-shake" : undefined}>
                   {/* Тіло: нормальне + червоний шар (затухає 300 мс) */}
                   <circle r={16} fill={`url(#${isLight ? `ag-sphere-light-${uid}` : `ag-sphere-dark-${uid}`})`} />
-                  <circle r={16} fill={`url(#ag-tint-${uid})`} style={{ opacity: mood === "angry" ? 1 : 0, transition: "opacity 300ms ease" }} />
+                  <circle r={16} fill={`url(#ag-tint-${uid})`} style={{ opacity: mood === "angry" ? 1 : 0, transition: "opacity 240ms ease" }} />
                   <ellipse cx={-4.5} cy={-7} rx={8.5} ry={6} fill={`url(#ag-gloss-${uid})`} />
                   <circle r={16} fill="none" stroke="rgba(0,0,0,0.12)" strokeWidth={0.6} />
 
                   {/* Погляд: одна ціль — CSS-перехід 700 мс ease-out */}
-                  <g className={scene.spin ? "ag-spin" : undefined} clipPath={`url(#ag-clip-${uid})`} style={{ transform: `translate(${gx}px, ${gy}px)`, transformBox: "fill-box", transformOrigin: "50% 50%", transition: "transform 700ms cubic-bezier(0.22,1,0.36,1)" }}>
+                  <g className={scene.spin ? "ag-spin" : undefined} clipPath={`url(#ag-clip-${uid})`} style={{ transform: `translate(${gx}px, ${gy}px)`, transformBox: "fill-box", transformOrigin: "50% 50%", transition: "transform 450ms cubic-bezier(0.16, 1, 0.3, 1)" }}>
                     {/* Моргання (клас .blinking на <svg>) */}
                     {/* Моргання 160 мс — очі швидко «ниряють» за пол */}
                     <g className="ag-blinkwrap" style={{ transformBox: "fill-box", transformOrigin: "50% 50%", transition: "transform 60ms cubic-bezier(0.4, 0, 0.2, 1)" }}>
                       {/* Ліве око */}
-                      <g style={{ transform: eyeTransform(sL, EYE_LX), transformBox: "fill-box", transformOrigin: "50% 50%", transition: "transform 450ms cubic-bezier(0.22,1,0.36,1)" }}>
+                      <g style={{ transform: eyeTransform(sL, EYE_LX), transformBox: "fill-box", transformOrigin: "50% 50%", transition: "transform 320ms cubic-bezier(0.16, 1, 0.3, 1)" }}>
                         <rect
                           {...rectGeom(sL, squint)}
                           fill={eyeColor}
-                          style={{ transition: "all 280ms cubic-bezier(0.22,1,0.36,1)", opacity: sL.arc ? 0 : 1 }}
+                          style={{ transition: "all 220ms cubic-bezier(0.16, 1, 0.3, 1)", opacity: sL.arc ? 0 : 1 }}
                         />
                         {sL.arc && (
                           <path
                             d={`M ${-sL.rx} 2 Q 0 ${2 - sL.arcH} ${sL.rx} 2`}
                             fill="none" stroke={eyeColor} strokeWidth={3.4} strokeLinecap="round"
-                            style={{ transition: "opacity 200ms ease", opacity: 1 }}
+                            style={{ transition: "opacity 150ms ease", opacity: 1 }}
                           />
                         )}
                       </g>
                       {/* Праве око (обгорнуте для підмигування) */}
-                      <g className={wink ? "ag-winkwrap" : undefined} style={{ transformBox: "fill-box", transformOrigin: "50% 50%", transition: "transform 240ms ease-in-out" }}>
-                        <g style={{ transform: eyeTransform(sR, EYE_RX), transformBox: "fill-box", transformOrigin: "50% 50%", transition: "transform 450ms cubic-bezier(0.22,1,0.36,1)" }}>
+                      <g className={wink ? "ag-winkwrap" : undefined} style={{ transformBox: "fill-box", transformOrigin: "50% 50%", transition: "transform 180ms cubic-bezier(0.16, 1, 0.3, 1)" }}>
+                        <g style={{ transform: eyeTransform(sR, EYE_RX), transformBox: "fill-box", transformOrigin: "50% 50%", transition: "transform 320ms cubic-bezier(0.16, 1, 0.3, 1)" }}>
                           <rect
                             {...rectGeom(sR, squint)}
                             fill={eyeColor}
-                            style={{ transition: "all 280ms cubic-bezier(0.22,1,0.36,1)", opacity: sR.arc ? 0 : 1 }}
+                            style={{ transition: "all 220ms cubic-bezier(0.16, 1, 0.3, 1)", opacity: sR.arc ? 0 : 1 }}
                           />
                           {sR.arc && (
                             <path
                               d={`M ${-sR.rx} 2 Q 0 ${2 - sR.arcH} ${sR.rx} 2`}
                               fill="none" stroke={eyeColor} strokeWidth={3.4} strokeLinecap="round"
-                              style={{ transition: "opacity 200ms ease", opacity: 1 }}
+                              style={{ transition: "opacity 150ms ease", opacity: 1 }}
                             />
                           )}
                         </g>

@@ -73,7 +73,7 @@ export function AgentLinkLayer({
         path.style.strokeDashoffset = "0";
       } else {
         const L = path.getTotalLength();
-        const draw = Math.min(1, (now - start) / 450);
+        const draw = Math.min(1, (now - start) / 300); // кабель малюється 300 мс (було 450)
         path.style.strokeDasharray = String(L);
         path.style.strokeDashoffset = String(L * (1 - draw));
         // пакети даних уздовж шляху
