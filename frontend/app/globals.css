@@ -2,66 +2,178 @@
 @tailwind components;
 @tailwind utilities;
 
+/* =====================================================================
+   AURORA — дизайн-система Cyber Sentinel (ТЗ від 26.12.2026)
+   - Кольори ЛИШЕ в CSS-змінних (жодних хардкодів у компонентах).
+   - Темна тема = Aurora (синій фон + сяйво). Світла = палітра 5.
+   - Палітри 0–5 (запасні): html[data-palette="N"] перевизначає
+     будь-яку тему — компоновка не змінюється, лише кольори.
+   ===================================================================== */
+
 @layer base {
-  /* Світла тема = «бумага» (ч/б редизайн: жодного кольору, тільки сірі) */
+  /* ══════════ Палітри 0–5 (запасні, ТЗ). Атрибут html[data-palette="N"]
+     перевизначає ЛИШЕ кольори (специфічність атрибута > .dark),
+     компоновка не змінюється. Кожен блок містить hex-токени + RGB-тріплети
+     для Tailwind (rgb(var(--x) / <alpha>)) — значення з ТЗ. ═══════════ */
+
+  /* ── 0: Монохром ── */
+  html[data-palette="0"] {
+    --bg: #050505; --card: #0d0d0e; --soft: #1b1b1d; --border: #2c2c30;
+    --text: #f2f2f2; --muted: #9a9a9e; --accent: #d4d4d4; --on-accent: #0a0a0a;
+    --online: #a3a3a3; --critical: #f0383b; --ocean: #111a2c; --land: #8b8d91;
+    --bg-rgb: 5 5 5; --critical-rgb: 240 56 59; --warning: 212 212 212;
+    --signal: 176 176 176; --info: 140 140 140; --primary: 212 212 212;
+    --ua-gold: 226 226 226; --ua-blue: 100 100 100;
+  }
+  /* ── 1: Синій SOC ── */
+  html[data-palette="1"] {
+    --bg: #060b16; --card: #0c1526; --soft: #14223b; --border: #1f3355;
+    --text: #eaf2ff; --muted: #93a9c9; --accent: #38bdf8; --on-accent: #04121f;
+    --online: #34d399; --critical: #ff5a5f; --ocean: #0d2140; --land: #3d6a99;
+    --bg-rgb: 6 11 22; --critical-rgb: 255 90 95; --warning: 255 196 107;
+    --signal: 56 189 248; --info: 143 139 255; --primary: 56 189 248;
+    --ua-gold: 255 215 0; --ua-blue: 20 114 230;
+  }
+  /* ── 2: Зелений ── */
+  html[data-palette="2"] {
+    --bg: #030705; --card: #08110c; --soft: #0f2017; --border: #193526;
+    --text: #e6fbee; --muted: #86ab94; --accent: #3ee686; --on-accent: #03150a;
+    --online: #3ee686; --critical: #ff5247; --ocean: #071a10; --land: #2b6b47;
+    --bg-rgb: 3 7 5; --critical-rgb: 255 82 71; --warning: 255 196 107;
+    --signal: 62 230 134; --info: 143 139 255; --primary: 62 230 134;
+    --ua-gold: 255 215 0; --ua-blue: 20 114 230;
+  }
+  /* ── 3: Янтарь ── */
+  html[data-palette="3"] {
+    --bg: #0c0906; --card: #16110b; --soft: #241c11; --border: #3a2d1a;
+    --text: #fbf1e0; --muted: #b7a283; --accent: #ffb020; --on-accent: #1c1100;
+    --online: #a3d65c; --critical: #ff4d3d; --ocean: #1d1710; --land: #7d6237;
+    --bg-rgb: 12 9 6; --critical-rgb: 255 77 61; --warning: 255 176 32;
+    --signal: 255 176 32; --info: 143 139 255; --primary: 255 176 32;
+    --ua-gold: 255 215 0; --ua-blue: 20 114 230;
+  }
+  /* ── 4: Фіолет ── */
+  html[data-palette="4"] {
+    --bg: #0a0714; --card: #130e22; --soft: #1f1836; --border: #312652;
+    --text: #f3efff; --muted: #a99fc6; --accent: #a78bfa; --on-accent: #140b2e;
+    --online: #2dd4bf; --critical: #ff5577; --ocean: #1a1238; --land: #5b4a93;
+    --bg-rgb: 10 7 20; --critical-rgb: 255 85 119; --warning: 255 196 107;
+    --signal: 167 139 250; --info: 143 139 255; --primary: 167 139 250;
+    --ua-gold: 255 215 0; --ua-blue: 20 114 230;
+  }
+  /* ── 5: Світла (і дефолтна світла тема сайту) ── */
+  html[data-palette="5"] {
+    --bg: #f3f5f9; --card: #ffffff; --soft: #e9edf5; --border: #d5dbe7;
+    --text: #101828; --muted: #4b566b; --accent: #2451d6; --on-accent: #ffffff;
+    --online: #0f7a4a; --critical: #c81e1e; --ocean: #dbe6fb; --land: #8fa6d4;
+    --bg-rgb: 243 245 249; --critical-rgb: 200 30 30; --warning: 148 106 0;
+    --signal: 36 81 214; --info: 75 86 107; --primary: 36 81 214;
+    --ua-gold: 214 174 0; --ua-blue: 36 81 214;
+  }
+
+  /* ══ Світла тема = палітра 5 ══ */
   :root {
-    --bg: #FAFAFA;
-    --panel: #FFFFFF;
-    --panel-raised: #F0F0F0;
-    /* Непрозорий шар для карток/таблиць — частинки фону НЕ проступають під цифрами */
-    --panel-card: rgba(255, 255, 255, 0.85);
-    --border: rgba(0, 0, 0, 0.14);
-    --border-strong: rgba(0, 0, 0, 0.32);
-    --text-primary: #0A0A0A;
-    --text-secondary: #404040;
-    --text-muted: #6B6B6B;
-    --accent-line: rgba(0, 0, 0, 0.4);
-    --sankey-halo: rgba(250, 250, 250, 0.9);
-    /* Семантичні токени Tailwind (RGB-тріплети): темна гама на світлому */
-    --bg-rgb: 250 250 250;
-    --critical: 10 10 10;
-    --warning: 51 51 51;
-    --signal: 82 82 82;
-    --info: 110 110 110;
-    --primary: 64 64 64;
-    --ua-gold: 96 96 96;
-    --ua-blue: 160 160 160;
+    --bg: #f3f5f9;
+    --card: #ffffff;
+    --soft: #e9edf5;
+    --border: #d5dbe7;
+    --text: #101828;
+    --muted: #4b566b;
+    --accent: #2451d6;
+    --on-accent: #ffffff;
+    --online: #0f7a4a;
+    --critical: #c81e1e;
+    --ocean: #dbe6fb;
+    --land: #8fa6d4;
+    --bg-rgb: 243 245 249;
+    --critical-rgb: 200 30 30;
+    --warning: 148 106 0;
+    --signal: 36 81 214;
+    --info: 75 86 107;
+    --primary: 36 81 214;
+    --ua-gold: 214 174 0;
+    --ua-blue: 36 81 214;
+
+    /* ── Старі токени = ПОСИЛАННЯ на нові: усі наявні утиліти Tailwind
+       автоматично успадковують палітру (жодних дублів значень) ── */
+    --panel: var(--card);
+    --panel-raised: var(--soft);
+    --panel-card: var(--card);
+    --border-strong: color-mix(in srgb, var(--border) 45%, var(--text));
+    --text-primary: var(--text);
+    --text-secondary: color-mix(in srgb, var(--text) 72%, var(--muted));
+    --text-muted: var(--muted);
+    --accent-line: color-mix(in srgb, var(--accent) 45%, transparent);
+    --sankey-halo: color-mix(in srgb, var(--bg) 90%, transparent);
+    --accent-grad: linear-gradient(90deg, #2451d6, #5e6ee7, #8f8bff);
+    /* Світіння заголовка: 0 0 28px акцентом (прозр. 0.65).
+       У світлій темі — НЕМАЄ (спека ТЗ). */
+    --title-glow: none;
+    --aurora-bg: none;
+    /* Кольори «За критичністю» / «Статус експлойтів» (світла тема:
+       темніші варіанти для контрасту 4.5:1, смисл той самий) */
+    --sev-critical: #c81e1e;
+    --sev-high: #c2410c;
+    --sev-medium: #a16207;
+    --sev-low: #0e7490;
+    --sev-unknown: #64748b;
   }
 
-  /* Темна тема — «чорнило на темному папері» */
+  /* ══ AURORA (темна тема) ══ */
   .dark {
-    --bg: #050505;
-    --panel: rgba(255, 255, 255, 0.04);
-    --panel-raised: rgba(255, 255, 255, 0.07);
-    /* Картки майже непрозорі (≈0.85) — фонові частинки не лягають під текст */
-    --panel-card: rgba(10, 10, 10, 0.85);
-    --border: rgba(255, 255, 255, 0.14);
-    --border-strong: rgba(255, 255, 255, 0.32);
-    --text-primary: #F5F5F5;
-    --text-secondary: #B8B8B8;
-    --text-muted: #8A8A8A;
-    --accent-line: rgba(255, 255, 255, 0.4);
-    --sankey-halo: rgba(5, 5, 5, 0.85);
-    /* Семантичні токени Tailwind (RGB-тріплети): світла гама на чорному */
-    --bg-rgb: 5 5 5;
-    --critical: 250 250 250;
-    --warning: 212 212 212;
-    --signal: 176 176 176;
-    --info: 140 140 140;
-    --primary: 140 140 140;
-    --ua-gold: 226 226 226;
-    --ua-blue: 100 100 100;
+    --bg: #05060f;
+    --card: rgba(255, 255, 255, 0.055);
+    --soft: #141a33;
+    --border: rgba(255, 255, 255, 0.12);
+    --text: #f4f6ff;
+    --muted: #aab3d1;
+    --accent: #5ee7ff;
+    --on-accent: #05060f;
+    --online: #5ef2b4;
+    --critical: #ff5774;
+    --ocean: #0d1337;
+    --land: #3d6a99;
+    --bg-rgb: 5 6 15;
+    --critical-rgb: 255 87 116;
+    --warning: 255 196 107;   /* #ffc46b — EPSS/попередження Aurora */
+    --signal: 94 231 255;     /* #5ee7ff — ціан */
+    --info: 143 139 255;      /* #8f8bff — індиго */
+    --primary: 94 231 255;
+    --ua-gold: 255 215 0;     /* прапор України — кольоровий виняток */
+    --ua-blue: 20 114 230;
+    --accent-grad: linear-gradient(90deg, #5ee7ff, #8f8bff, #d38bff);
+    --title-glow: 0 0 28px color-mix(in srgb, var(--accent) 65%, transparent);
+    /* Критичність/експлойти Aurora (спека ТЗ) */
+    --sev-critical: #ff5774;
+    --sev-high: #ffa15e;
+    --sev-medium: #ffd36b;
+    --sev-low: #5ee7ff;
+    --sev-unknown: #8a93b5;
+    /* Аврора-фон (радіальні градієнти з макета) */
+    --aurora-bg:
+      radial-gradient(700px 520px at 50% 38%, rgba(62, 92, 255, 0.30), transparent 70%),
+      radial-gradient(520px 420px at 4% 62%, rgba(255, 45, 85, 0.17), transparent 70%),
+      radial-gradient(620px 460px at 96% 8%, rgba(34, 211, 238, 0.20), transparent 70%),
+      radial-gradient(600px 400px at 80% 100%, rgba(150, 80, 255, 0.20), transparent 70%);
   }
 
+  /* Тіло: аврора світиться тільки в темній темі (перший екран). */
   body {
     @apply text-text-primary font-sans antialiased;
-    /* Матовий фон: без анімацій, без ґрадієнтів-ромбів — просто чистий чорний
-       (темна) / чистий світлий (світла). Анімований фон прибрано за запитом
-       власника: сайт підгальмовував. */
     background: var(--bg);
     background-attachment: fixed;
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
+  }
+  .dark body {
+    background-image: var(--aurora-bg);
+  }
+  /* Нижня частина сторінки — той самий аврора слабшим (макет). */
+  .dark .aurora-lower {
+    background-image:
+      radial-gradient(700px 600px at 0% 24%, rgba(62, 92, 255, 0.16), transparent 70%),
+      radial-gradient(700px 600px at 100% 50%, rgba(150, 80, 255, 0.16), transparent 70%),
+      radial-gradient(700px 600px at 10% 76%, rgba(34, 211, 238, 0.12), transparent 70%);
   }
 
   html, body {
@@ -132,6 +244,54 @@
 
 .animate-slide-up-fade {
   animation: slide-up-fade 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ─── Aurora: панелі першого екрана ───────────────────────────── */
+
+/* Critical: червоний градієнт + рамка + світіння (макет) */
+.aurora-critical {
+  background: linear-gradient(150deg, rgba(255, 62, 100, 0.24), color-mix(in srgb, var(--card) 100%, transparent) 70%);
+  box-shadow: 0 0 50px rgba(255, 45, 85, 0.22);
+}
+:root .aurora-critical {
+  /* світла тема: м'якший червоний без сильного світіння */
+  background: linear-gradient(150deg, rgba(200, 30, 30, 0.10), var(--card) 70%);
+  box-shadow: none;
+}
+
+/* AI-панель: фіолетова рамка + світіння (макет) */
+.aurora-ai {
+  border-color: rgba(165, 148, 255, 0.45);
+  background: color-mix(in srgb, var(--card) 100%, #7c5cff 6%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 44px rgba(124, 92, 255, 0.22);
+}
+:root .aurora-ai {
+  border-color: rgba(124, 92, 255, 0.45);
+  box-shadow: none;
+}
+.aurora-ai .card,
+.aurora-ai .glass-card {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 24px;
+}
+
+/* Пульсація маркерів глобуса: кільце 0.6 → 2.2 за 2.4 с (макет) */
+@keyframes aurora-pulse-ring {
+  0% { transform: scale(0.6); opacity: 1; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+.aurora-pulse-ring {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: aurora-pulse-ring 2.4s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-pulse-ring { animation: none; opacity: 0.5; }
 }
 
 /* ─── AI section animations (Apple/Emil design) ──────────────── */
@@ -323,36 +483,37 @@
   border-color: rgba(var(--signal, 0, 200, 150), 0.2);
   box-shadow: 0 0 20px rgba(var(--signal, 0, 200, 150), 0.05);
 }
-/* ==== Футуристичний дизайн ==== */
+/* ==== Панелі Aurora ==== */
 
-/* Скляні панелі: напівпрозорість + блюр + м'який неоновий контур */
+/* Панель: тонка рамка + внутрішнє підсвічування зверху (без важких тіней —
+   скрол не гальмує, вимога ТЗ). radius — через --card-radius (28px панелі). */
 .card,
 .glass-card {
   position: relative;
-  /* Ч/б: панель майже непрозора. Backdrop-blur прибрано (мікрофікс лагів):
-     blur перераховувався щокадрово під кожною карткою, поки за нею щось
-     рухалось (глобус, лічильники, агент); фон уже матовий — тіні непотрібні. */
-  background: var(--panel-card);
+  background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 0.875rem;
-  box-shadow:
-    0 12px 32px -14px rgb(10 20 40 / 0.28),
-    0 2px 8px -2px rgb(10 20 40 / 0.14),
-    inset 0 1px 0 rgb(255 255 255 / 0.06);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  border-radius: 20px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+  transition: border-color 0.2s ease;
+}
+
+.dark .card,
+.dark .glass-card {
+  background: var(--card);
+  border-radius: 28px;
+  /* Півпрозора панель на аврорі — легко, без blur (perf) */
+  background-color: rgba(255, 255, 255, 0.055);
 }
 
 .glass-card:hover,
 .card:hover {
   border-color: var(--border-strong);
   box-shadow:
-    0 14px 40px -14px rgb(10 20 40 / 0.32),
-    0 2px 8px -2px rgb(10 20 40 / 0.14),
-    0 0 0 1px color-mix(in srgb, var(--accent-line) 30%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 0.06);
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
-/* Світна верхня лінія-акцент на скляних картках (HUD) */
+/* Верхня лінія-акцент на картках */
 .glass-card::before {
   content: "";
   position: absolute;

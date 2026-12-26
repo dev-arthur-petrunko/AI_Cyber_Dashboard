@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useTranslation } from "./LanguageContext";
-import { interpolateHex } from "@/lib/color";
 
-function gradient(color: string): string {
-  return `linear-gradient(90deg, ${color}F2 0%, ${color}A6 100%)`;
+function gradient(): string {
+  // Aurora (спека): топ-вендори — градієнт #5ee7ff → #8f8bff
+  return "linear-gradient(90deg, #5ee7ff, #8f8bff)";
 }
 
 export function VendorChart({ data, dense = false }: { data: { vendor: string; count: number }[]; dense?: boolean }) {
@@ -34,7 +34,6 @@ export function VendorChart({ data, dense = false }: { data: { vendor: string; c
       <div className={dense ? "grid grid-cols-1 gap-x-8 gap-y-1.5 lg:grid-cols-2" : "space-y-1.5"}>
         {data.map((d, i) => {
           const pct = (d.count / maxValue) * 100;
-          const color = interpolateHex([229, 229, 229], [64, 64, 64], 0.3 + 0.7 * (d.count / maxValue));
           return (
             <div
               key={d.vendor}
@@ -45,12 +44,12 @@ export function VendorChart({ data, dense = false }: { data: { vendor: string; c
               <span className="w-24 flex-shrink-0 truncate text-right text-xs font-medium text-text-secondary">
                 {d.vendor}
               </span>
-              <div className="h-5 flex-1 overflow-hidden rounded-md bg-panel-raised">
+              <div className="h-[14px] flex-1 overflow-hidden rounded-full bg-panel-raised">
                 <div
-                  className="h-full rounded-md transition-[width] duration-1000 ease-out"
+                  className="h-full rounded-full transition-[width] duration-1000 ease-out"
                   style={{
                     width: animated ? `${pct}%` : "0%",
-                    background: gradient(color),
+                    background: gradient(),
                   }}
                 />
               </div>

@@ -15,23 +15,17 @@ import {
 import type { GeoPermissibleObjects } from "d3-geo";
 import { useTranslation } from "./LanguageContext";
 import { COUNTRY_TO_ISO } from "@/lib/countries";
-import { interpolateHex } from "@/lib/color";
 import { CENTROIDS, countryFeatures, mulberry32 } from "@/lib/worldGeo";
 
-type DdosItem = { country: string; code: string; value: number; layer: string };
 type MapDatum = { country: string; value: number };
 type Rot = { lambda: number; phi: number };
 
 export function ThreatMap({
   byCountry,
-  ddosOrigins = [],
-  ddosTargets = [],
   selectedCountry,
   onCountrySelect,
 }: {
   byCountry: { country: string; count: number }[];
-  ddosOrigins?: DdosItem[];
-  ddosTargets?: DdosItem[];
   selectedCountry: string | null;
   onCountrySelect: (code: string | null) => void;
 }) {
@@ -61,10 +55,12 @@ export function ThreatMap({
   const topCountries = data.slice(0, 12);
   const maxValue = Math.max(1, ...data.map((d) => d.value));
 
-  const baseFill = isDark ? "#1C1C1C" : "#CBD5E1";
+  // Aurora: суходіл — var(--land), акцентна шкала через color-mix (без хардкоду)
+  const baseFill = "color-mix(in srgb, var(--land) 30%, var(--ocean))";
   const scaleFill = (value: number) => {
     const ratio = 0.25 + 0.75 * (value / maxValue);
-    return interpolateHex([90, 90, 90], [245, 245, 245], ratio);
+    const landPct = Math.round(100 - 80 * ratio); // більше загроз → більше акценту
+    return `color-mix(in srgb, var(--land) ${landPct}%, var(--accent))`;
   };
 
   const countryNames = t.map.countries as Record<string, string>;
@@ -86,45 +82,9 @@ export function ThreatMap({
         countryNames={countryNames}
         onSelect={onCountrySelect}
       />
-
-      {/* Легенда: топ країни за кількістю загроз + DDoS-індикатори */}
-      <div className="mt-4 grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
-        {topCountries.map((d) => {
-          const isActive = selectedCountry === d.country;
-          const ddosOrig = ddosOrigins.find((o) => (o.code || "").toUpperCase() === d.country);
-          const ddosTgt = ddosTargets.find((o) => (o.code || "").toUpperCase() === d.country);
-          return (
-            <button
-              key={d.country}
-              type="button"
-              onClick={() => onCountrySelect(isActive ? null : d.country)}
-              onMouseEnter={() => onCountrySelect(d.country)}
-              onMouseLeave={() => onCountrySelect(null)}
-              className={`flex items-center gap-2 rounded-md px-2.5 py-1.5 text-left transition-all ${
-                isActive
-                  ? "bg-primary/15 ring-1 ring-primary/40"
-                  : "bg-panel-raised hover:bg-panel-raised"
-              }`}
-            >
-              <span className="h-3 w-3 flex-shrink-0 rounded-sm" style={{ background: scaleFill(d.value) }} />
-              <span className="truncate text-xs font-medium text-text-primary">
-                {countryNames[d.country] ?? d.country}
-              </span>
-              {ddosOrig && (
-                <span className="flex-shrink-0 rounded bg-critical/15 px-1 py-0.5 font-mono text-[8px] font-bold text-critical" title={`${t.map.ddos.origins}: ${ddosOrig.value.toFixed(1)}%`}>
-                  {t.map.ddos.origins}
-                </span>
-              )}
-              {ddosTgt && (
-                <span className="flex-shrink-0 rounded bg-warning/15 px-1 py-0.5 font-mono text-[8px] font-bold text-warning" title={`${t.map.ddos.targets}: ${ddosTgt.value.toFixed(1)}%`}>
-                  {t.map.ddos.targets}
-                </span>
-              )}
-              <span className="ml-auto font-mono text-xs font-bold text-text-secondary">{d.value}</span>
-            </button>
-          );
-        })}
-      </div>
+      {/* Список «країни + кількість атак» під планетою прибрано (ТЗ 26.12.2026):
+          та сама інформація є в окні «Топ країн-цілей» праворуч (з підсвіткою
+          мапи при наведенні) і в блоці «Країни: джерела та цілі» нижче. */}
     </div>
   );
 }
@@ -263,10 +223,17 @@ function ThreatGlobe({
     }));
   }, [D]);
 
-  const oceanInner = isDark ? "#182338" : "#EDF2F7";
-  const oceanOuter = isDark ? "#0C1424" : "#DDE5EE";
-  const borderColor = isDark ? "rgba(148,163,184,0.35)" : "rgba(255,255,255,0.85)";
-  const gridStroke = isDark ? "rgba(148,163,184,0.14)" : "rgba(100,116,139,0.18)";
+  // Aurora: океан — var(--ocean), межа/сітка — токени теми
+  const oceanInner = isDark ? "var(--ocean)" : "#EDF2F7";
+  const oceanOuter = isDark
+    ? "color-mix(in srgb, var(--ocean) 55%, #000000)"
+    : "#DDE5EE";
+  const borderColor = isDark
+    ? "color-mix(in srgb, var(--accent) 35%, transparent)"
+    : "rgba(255,255,255,0.85)";
+  const gridStroke = isDark
+    ? "color-mix(in srgb, var(--accent) 14%, transparent)"
+    : "rgba(100,116,139,0.18)";
 
   return (
     <div className="flex justify-center">
@@ -325,8 +292,8 @@ function ThreatGlobe({
               key={`${f.id ?? "noid"}-${i}`}
               data-iso={iso2 || undefined}
               d={pathGen(f as GeoPermissibleObjects) ?? ""}
-              fill={isActive ? "#F5F5F5" : fill}
-              stroke={isActive ? (isDark ? "#F2F6FA" : "#FFFFFF") : borderColor}
+              fill={isActive ? "var(--text)" : fill}
+              stroke={isActive ? "var(--accent)" : borderColor}
               strokeWidth={isActive ? 1.4 : 0.4}
               cursor={iso2 ? "pointer" : "default"}
               filter={isActive ? "url(#threatGlow)" : undefined}
@@ -344,7 +311,7 @@ function ThreatGlobe({
           );
         })}
 
-        {/* Маркери топ-країн + пульсації перших трьох */}
+        {/* Маркери топ-країн: кільце-пульс 2.4 с (Aurora, макет) + ціль */}
         {markerList.map((m, rank) => {
           if (!isVisible(m.ll)) return null;
           const p = projection(m.ll);
@@ -358,12 +325,18 @@ function ThreatGlobe({
           return (
             <g key={`mk${m.iso2}`}>
               {pulse && (
-                <circle cx={p[0]} cy={p[1]} r={r} fill="none" stroke="#FFFFFF" strokeWidth={1.2}>
-                  <animate attributeName="r" values={`${r};${r * 3}`} dur="2.2s" repeatCount="indefinite" begin={`${rank * 0.4}s`} />
-                  <animate attributeName="opacity" values="0.7;0" dur="2.2s" repeatCount="indefinite" begin={`${rank * 0.4}s`} />
-                </circle>
+                <circle
+                  className="aurora-pulse-ring"
+                  cx={p[0]}
+                  cy={p[1]}
+                  r={r}
+                  fill="none"
+                  stroke="var(--critical)"
+                  strokeWidth={2}
+                  style={{ animationDelay: `${rank * 0.8}s` }}
+                />
               )}
-              <circle cx={p[0]} cy={p[1]} r={r} fill={color} stroke={isDark ? "#0C1424" : "#FFFFFF"} strokeWidth={0.8} className="pointer-events-none">
+              <circle cx={p[0]} cy={p[1]} r={r} fill={color} stroke={isDark ? "var(--ocean)" : "#FFFFFF"} strokeWidth={0.8} className="pointer-events-none">
                 <title>{`${countryNames[m.iso2] ?? m.iso2}: ${m.value}`}</title>
               </circle>
             </g>

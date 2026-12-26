@@ -8,7 +8,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "./LanguageContext";
 import { countryName, COUNTRY_TO_ISO } from "@/lib/countries";
-import { interpolateHex } from "@/lib/color";
 import type { DdosLayer } from "@/lib/types";
 
 type Mode = "threats" | "ddos";
@@ -16,8 +15,9 @@ type Mode = "threats" | "ddos";
 type IoCItem = { country: string; count: number };
 type DDoSItem = { country: string; value: number; code?: string };
 
-function gradient(color: string): string {
-  return `linear-gradient(90deg, ${color}F2 0%, ${color}A6 100%)`;
+function gradient(): string {
+  // Aurora (макет): градієнт полос країн #5ee7ff → #c58bff
+  return "linear-gradient(90deg, #5ee7ff, #c58bff)";
 }
 
 function sourceLabel(mode: Mode, ddosLayer?: DdosLayer, ddosSide?: string): string {
@@ -100,10 +100,8 @@ export function TopCountriesPanel({
 
   const maxValue = Math.max(1, ...items.map((d) => d.value));
 
-  const barColor = (pct: number) =>
-    isDdos
-      ? `rgba(255, 255, 255, ${(0.3 + 0.7 * (pct / 100)).toFixed(2)})`
-      : interpolateHex([115, 115, 115], [245, 245, 245], 0.3 + 0.7 * (pct / 100));
+  // Aurora: усі полоси — градієнт #5ee7ff → #c58bff (макет); DDoS у % — свій тон
+  const barBg = (): string => (isDdos ? "linear-gradient(90deg, var(--accent), #8f8bff)" : gradient());
 
   if (items.length === 0) {
     return (
@@ -123,7 +121,6 @@ export function TopCountriesPanel({
       <div className="space-y-1.5">
         {items.map((d) => {
           const isActive = selectedCountry === d.code;
-          const color = barColor(d.pct);
           return (
             <div
               key={d.code || d.label}
@@ -135,7 +132,7 @@ export function TopCountriesPanel({
             >
               <span
                 className="h-2.5 w-2.5 flex-shrink-0 rounded-full"
-                style={{ background: color, opacity: 0.9 }}
+                style={{ background: "var(--accent)", opacity: 0.9 }}
               />
               <span className="w-24 flex-shrink-0 truncate text-left text-xs font-medium text-text-secondary">
                 {d.label}
@@ -145,7 +142,7 @@ export function TopCountriesPanel({
                   className="h-full rounded-md transition-[width] duration-1000 ease-out"
                   style={{
                     width: animated ? `${d.pct}%` : "0%",
-                    background: isDdos ? `rgba(255, 255, 255, ${0.3 + 0.7 * (d.pct / 100)})` : gradient(color),
+                    background: barBg(),
                   }}
                 />
               </div>

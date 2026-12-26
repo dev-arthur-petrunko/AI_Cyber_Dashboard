@@ -447,57 +447,54 @@ export function AiPreviewCard() {
   return (
     <section className="ai-section animate-fade-in-up h-full">
       <Link href="/ai" className="group block h-full">
-        <div className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/5 via-panel to-signal/5 shadow-sm transition-all duration-500 hover:border-primary/30 hover:shadow-[0_8px_40px_rgba(255,255,255,0.08)]">
-
-          {/* Animated gradient border glow */}
-          <div className="pointer-events-none absolute inset-0 rounded-2xl opacity-0 transition-opacity duration-500 group-hover:opacity-100" style={{ background: "linear-gradient(135deg, rgba(255,255,255,0.05) 0%, transparent 40%, rgba(255,255,255,0.03) 100%)" }} />
-
-          {/* Top accent line */}
-          <span className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-primary/40 to-transparent transition-all duration-500 group-hover:via-primary/60" />
-
-          <div className="relative flex h-full flex-col gap-2 p-4">
-            {/* Big icon */}
-            <div className="relative flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary/15 to-signal/10 shadow-[0_0_24px_rgba(255,255,255,0.08)] transition-all duration-500 group-hover:shadow-[0_0_32px_rgba(255,255,255,0.16)] group-hover:scale-105">
-              <svg className="h-6 w-6 text-primary transition-transform duration-500 group-hover:rotate-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.455 2.456L21.75 6l-1.036.259a3.375 3.375 0 00-2.455 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423-1.423z" />
-              </svg>
-              {/* Pulse ring */}
-              {data && (
-                <span className="absolute -right-0.5 -top-0.5 flex h-3 w-3">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-signal opacity-40" />
-                  <span className="relative inline-flex h-3 w-3 rounded-full border-2 border-panel bg-signal" />
-                </span>
-              )}
-            </div>
-
-            {/* Content */}
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <h2 className="flex-shrink-0 text-sm font-bold tracking-tight text-text-primary sm:text-base">
-                  {t.nav.aiAnalysis}
-                </h2>
-                {["DDoS", "IOC", t.sections.aiVendor, t.sections.aiUkraine ?? "UA"].map((label) => (
-                  <span key={label} className="rounded border border-border bg-panel-raised/60 px-1 py-px font-mono text-[7px] font-bold uppercase leading-none tracking-wider text-text-muted">
-                    {label}
-                  </span>
-                ))}
-                <span className="hidden h-px flex-1 bg-gradient-to-r from-border to-transparent sm:block" />
+        {/* Панель Aurora: фіолетова рамка/світіння задає .aurora-ai у page.tsx */}
+        <div className="relative flex h-full flex-col overflow-hidden rounded-[24px] p-4 transition-all duration-300 sm:p-5">
+          <div className="relative flex h-full flex-col gap-2">
+            {/* Іконка на градієнті акцента (макет Aurora) */}
+            <div className="flex items-center gap-3">
+              <div
+                className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12"
+                style={{ backgroundImage: "var(--accent-grad)" }}
+              >
+                <svg className="h-6 w-6" fill="var(--on-accent)" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M10 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM18 15l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z" />
+                </svg>
               </div>
-              <p className="mt-0.5 text-xs text-text-muted sm:text-sm">{t.sections.aiDigestDesc}</p>
-              {preview && (
-                <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-text-muted sm:text-[13px]">
-                  {preview}
-                </p>
-              )}
-            </div>
+              <h2 className="font-display text-lg font-bold tracking-tight text-text-primary sm:text-xl">
+                {t.nav.aiAnalysis}
+              </h2>
             </div>
 
-            {/* CTA-стрілка */}
-            <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border border-border bg-panel-raised transition-all duration-300 group-hover:border-primary/30 group-hover:bg-primary/5">
-              <svg className="h-4 w-4 text-primary transition-transform duration-300 group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-              </svg>
+            {/* Опис + прев'ю дайджесту (реальні дані з /ai/digest) */}
+            <p className="mt-1 text-sm leading-relaxed text-text-secondary sm:text-base">
+              {t.sections.aiDigestDesc}
+            </p>
+            {preview && (
+              <p className="line-clamp-2 text-xs leading-relaxed text-text-muted sm:text-sm">
+                {preview}
+              </p>
+            )}
+
+            {/* Теги-чипи (макет): DDoS · IOC · Аналіз постачальника · Україна */}
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              {["DDoS", "IOC", t.sections.aiVendor, t.sections.aiUkraine ?? "UA"].map((label) => (
+                <span
+                  key={label}
+                  className="rounded-full border border-border px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-wide text-text-secondary"
+                >
+                  {label}
+                </span>
+              ))}
             </div>
+
+            {/* CTA (макет): акцентний колір + текст-посилання */}
+            <span
+              className="mt-auto inline-flex items-center gap-1 pt-2 text-sm font-bold transition-transform duration-200 group-hover:translate-x-0.5"
+              style={{ color: "var(--accent)" }}
+            >
+              {(t as any).sections.readDigest ?? t.sections.aiAnalyze} →
+            </span>
+          </div>
         </div>
       </Link>
     </section>

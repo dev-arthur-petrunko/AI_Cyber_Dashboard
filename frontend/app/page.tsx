@@ -7,6 +7,7 @@ import { parseApiDate } from "@/lib/dates";
 import { DdosLayer, DdosStats, Stats, Threat } from "@/lib/types";
 import type { SponsorInfraResponse } from "@/lib/api";
 import { AdminShell } from "@/components/AdminShell";
+import { countryName, COUNTRY_TO_ISO } from "@/lib/countries";
 import { StatCard } from "@/components/StatCard";
 import { VendorChart } from "@/components/VendorChart";
 import { TopCountriesPanel } from "@/components/TopCountriesPanel";
@@ -176,7 +177,8 @@ export default function DashboardPage() {
   return (
     <AdminShell
       title=""
-      subtitle={sourcesSubtitle}
+      /* Статусний рядок — ПІД логотипом (макет Aurora), не в TopNav */
+      subtitle={undefined}
       meta={
         stats?.total_threats != null
           ? `${stats.total_threats.toLocaleString()} ${t.header.records}`
@@ -187,32 +189,44 @@ export default function DashboardPage() {
         {/* Кабель «ноутбук → картка» поверх контенту (pointer-events: none) */}
         <AgentLinkLayer anchor={agentAnchor} targetSelector="[data-agent-target]" />
         {/* Роумер-агент у картках тимчасово вимкнено (запит власника) */}
-        <div className="relative z-10 mx-auto max-w-7xl px-3 py-3 sm:px-4 sm:py-4 lg:px-6 lg:py-8">
+        <div className="relative z-10 mx-auto max-w-[1600px] px-3 py-3 sm:px-4 sm:py-4 lg:px-6 lg:py-4">
           {/* Рядок статусу перенесено у меню (TopNav, 2-й рядок) */}
 
-          {/* ЛОГОТИП по центру: CYBER агент SENTINEL —
-              Головна сторінка: назва великими літерами, трохи вище
-              за центр (відступ від меню), агент між словами живий. */}
-          <section className="animate-fade-in-up mb-4 mt-[7vh] flex justify-center sm:mb-5">
-            {/* Логотип CYBER (агент) SENTINEL — компактний, агент щільно до тексту */}
-            <h1 className="flex select-none items-center gap-1.5 text-center font-black uppercase leading-none tracking-[0.04em] text-3xl sm:gap-2.5 sm:text-5xl lg:text-6xl">
-              <span className="text-glow-strong text-text-primary">
+          {/* ЛОГОТИП AURORA: CYBER (світіння акцентом) · агент · SENTINEL
+              (градієнт акцента), Space Grotesk 70px (макет 26.12.2026).
+              Під ним — рядок статусу з джерелами/System Online. */}
+          <section className="animate-fade-in-up mb-1 mt-1 flex flex-col items-center sm:mb-1.5">
+            <h1 className="flex select-none items-center gap-3 text-center font-display font-bold uppercase leading-none tracking-[0.04em] text-[34px] sm:gap-5 sm:text-6xl lg:text-[70px]">
+              <span className="text-text-primary" style={{ textShadow: "var(--title-glow)" }}>
                 CYBER
               </span>
               <Agent
                 mood={agentMood}
                 size={54}
-                /* viewBox 40×46 — вузьке полотно; sm:w/h були КВАДРАТОМ,
-                   тож агент сплющувався і ноутбук наїжджав на SENTINEL.
-                   w-auto — браузер тримає пропорцію по атрибутах width/height. */
-                className="sm:h-[68px] sm:w-auto lg:h-[84px] lg:w-auto"
+                /* viewBox 40×46 — пропорції тримаємо (w-auto), lg 92px як у макеті */
+                className="sm:h-[72px] sm:w-auto lg:h-[92px] lg:w-auto"
                 laptop={agentLaptop}
                 onLaptopAnchor={setAgentAnchor}
               />
-              <span className="text-glow-strong text-text-primary">
+              <span
+                className="bg-clip-text text-transparent"
+                style={{ backgroundImage: "var(--accent-grad)" }}
+              >
                 SENTINEL
               </span>
             </h1>
+            {sourcesSubtitle && (
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-mono text-xs uppercase tracking-wide text-text-muted">
+                <span>{sourcesSubtitle}</span>
+                <span className="inline-flex items-center gap-1.5" style={{ color: "var(--online)" }}>
+                  <span
+                    className="h-2 w-2 animate-pulse rounded-full"
+                    style={{ background: "var(--online)", boxShadow: "0 0 10px var(--online)" }}
+                  />
+                  System Online
+                </span>
+              </div>
+            )}
           </section>
 
           {isDemo && (
@@ -221,209 +235,342 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* ─── Метрики + AI-аналіз: 4 вікна вгорі, 4 внизу,
-                 AI-аналіз збоку у ДВА рази ширший (50% ширини),
-                 ліві вікна вузькі (4 колонки) ──────────────────── */}
+          {/* ─── ПЕРШИЙ ЕКРАН AURORA (макет 26.12.2026):
+                 3 колонки 400px / глобус / 400px + нижній ряд із 5 плиток.
+                 Усі числа — зі stats/sourcesMeta (з макета нічого не копійовано). ─── */}
           <section
             className="mb-4 animate-fade-in-up sm:mb-6"
             style={{ animationDelay: "80ms" }}
           >
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-4">
-              {/* Ліва сітка: ряди однакової висоти (auto-rows-fr) — усі 8 вікон
-                  одного розміру; AI-колонка тягнеться рівно на 2 ряди */}
-              <div className="grid grid-cols-2 gap-2 auto-rows-fr sm:gap-2.5 md:grid-cols-4">
-                {/* Ряд 1 */}
-                <div data-agent-target="critical"><StatCard label={t.stats.critical} value={stats?.critical_threats ?? "—"} accent="critical" icon={<BoltIcon />} delay={0} hint={(t as any).statsHints?.critical} /></div>
-                <div data-agent-target="active"><StatCard label={t.stats.active} value={stats?.active_exploits ?? "—"} accent="warning" icon={<TargetIcon />} delay={60} hint={(t as any).statsHints?.active} /></div>
-                <div data-agent-target="new24"><StatCard label={t.stats.new24h} value={stats?.new_cve_24h ?? "—"} accent="signal" icon={<SparklesIcon />} delay={120} hint={(t as any).statsHints?.new24h} /></div>
-                <div data-agent-target="epss"><StatCard label={stats?.risk_label === "High/Critical" ? t.stats.highSeverity : t.stats.epssRisk} value={stats?.high_epss_risk ?? "—"} accent="warning" icon={<ChartIcon />} delay={180} hint={(t as any).statsHints?.epssRisk} /></div>
-                {/* Ряд 2 */}
-                <div data-agent-target="ua"><StatCard label={t.stats.uaAlerts} value={stats?.ua_alerts ?? "—"} icon={<UaFlag className="h-5 w-8 rounded shadow-sm sm:h-6 sm:w-9" />} delay={240} hint={(t as any).statsHints?.uaAlerts} /></div>
-                {/* Вікно: AI-аналіз України (посилання) */}
-                <Link
-                  href="/ai?tab=ukraine"
-                  className="animate-slide-up-fade card group relative flex h-full flex-col justify-between overflow-hidden p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong sm:p-4"
-                  style={{ animationDelay: "300ms" }}
-                  title={(t as any).sections.aiUkraineButton}
+            <div className="grid grid-cols-1 gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)_400px]">
+              {/* ── Ліва колонка: Critical (360px) + (UA Alerts, EPSS Risk) ── */}
+              <div className="flex min-w-0 flex-col gap-3">
+                <div
+                  data-agent-target="critical"
+                  className="aurora-critical group relative flex h-[240px] flex-col overflow-hidden rounded-[28px] border border-critical/45 p-5 sm:h-[300px] sm:p-6 min-[1100px]:h-[300px]"
                 >
-                  <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-primary/0 via-text-muted to-primary/0 opacity-60" />
-                  <div className="flex w-full items-start justify-between gap-2">
-                    <p className="min-w-0 truncate font-mono text-[10px] font-semibold uppercase tracking-wider text-text-secondary">
-                      {t.sections.aiUkraine ?? "AI-аналіз України"}
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-critical">
+                      {(t as any).sections.criticalNeeds ?? "CRITICAL"}
                     </p>
-                    <UaFlag className="h-3.5 w-5 flex-shrink-0 rounded shadow-sm" />
+                    {(t as any).statsHints?.critical && (
+                      <span
+                        className="flex h-5 w-5 flex-shrink-0 cursor-help items-center justify-center rounded-full bg-panel-raised text-text-muted transition-colors hover:text-text-secondary"
+                        title={(t as any).statsHints.critical}
+                      >
+                        <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                        </svg>
+                      </span>
+                    )}
                   </div>
-                  <p className="mt-1.5 text-3xl font-bold leading-none tracking-tight text-text-primary text-glow">
-                    AI
-                  </p>
-                  <span className="mt-1.5 inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-wider text-text-muted transition-transform duration-300 group-hover:translate-x-0.5">
-                    {t.sections.aiAnalyze ?? ""} →
-                  </span>
-                </Link>
-                <div data-agent-target="records"><StatCard label={t.header.records.length > 20 ? "Всього записів" : t.header.records} value={stats?.total_threats ?? "—"} icon={<DatabaseIcon />} delay={360} /></div>
-                <div data-agent-target="sources"><StatCard label={t.header.sources} value={sourcesMeta ? `${sourcesMeta.active}/${sourcesMeta.total}` : "—"} icon={<SourcesIconSmall />} delay={420} /></div>
+                  <div className="mt-auto">
+                    <p
+                      className="font-display font-bold leading-none tracking-tight text-critical text-[64px] sm:text-[92px] xl:text-[124px]"
+                      style={{ textShadow: "0 0 40px color-mix(in srgb, var(--critical) 70%, transparent)" }}
+                    >
+                      {stats?.critical_threats ?? "—"}
+                    </p>
+                    <Link
+                      href="/records"
+                      className="mt-6 inline-flex items-center gap-2 rounded-full bg-critical px-5 py-3 text-sm font-bold transition-transform duration-200 hover:scale-[1.03] active:scale-100"
+                      style={{ color: "var(--on-accent)" }}
+                    >
+                      {t.sections.aiAnalyze} →
+                    </Link>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div data-agent-target="ua">
+                    <StatCard
+                      label={t.stats.uaAlerts}
+                      value={stats?.ua_alerts ?? "—"}
+                      icon={<UaFlag className="h-5 w-8 rounded shadow-sm sm:h-6 sm:w-9" />}
+                      delay={60}
+                      hint={(t as any).statsHints?.uaAlerts}
+                      big
+                    />
+                  </div>
+                  <div data-agent-target="epss">
+                    <StatCard
+                      label={stats?.risk_label === "High/Critical" ? t.stats.highSeverity : t.stats.epssRisk}
+                      value={stats?.high_epss_risk ?? "—"}
+                      accent="warning"
+                      icon={<ChartIcon />}
+                      delay={120}
+                      hint={(t as any).statsHints?.epssRisk}
+                      big
+                    />
+                  </div>
+                </div>
               </div>
 
-              {/* Збоку: AI-аналіз — h-full, закінчується рівно на 2-му ряді */}
-              <div className="min-w-0 h-full" data-agent-target="ai">
-                <AiPreviewCard />
-              </div>
-            </div>
-          </section>
+              {/* ── Центр: глобус + вкладки під ним (макет) ── */}
+              <div className="flex min-w-0 flex-col items-center">
+                {loading ? (
+                  <div className="flex h-64 items-center justify-center">
+                    <div className="h-8 w-8 spinner-glow" />
+                  </div>
+                ) : mapMode === "ddos" ? (
+                  <DdosMap
+                    stats={ddosStats}
+                    layer={ddosLayer}
+                    side={ddosSide}
+                    loading={loading}
+                    selectedCountry={selectedCountry}
+                    onCountrySelect={setSelectedCountry}
+                    compact
+                  />
+                ) : (
+                  <ThreatMap
+                    byCountry={stats?.by_country ?? []}
+                    selectedCountry={selectedCountry}
+                    onCountrySelect={setSelectedCountry}
+                  />
+                )}
 
-          {/* Threat map + Top attacker countries (side by side) */}
-          <section className="mb-4 grid grid-cols-1 gap-4 animate-fade-in-up sm:mb-6 lg:grid-cols-3" style={{ animationDelay: "180ms" }}>
-            <div className="card hud-corners gradient-border-animated p-4 sm:p-5 lg:col-span-2">
-              <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="flex min-w-0 items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-text-secondary sm:text-xs">
-                  <span className={`dot-glow inline-block h-2 w-2 flex-shrink-0 animate-pulse rounded-full ${mapMode === "ddos" ? "bg-critical text-critical" : "bg-primary text-primary"}`} />
-                  <span className="truncate">{mapMode === "ddos" ? t.map.modeDdos : t.map.title}</span>
-                </h2>
-                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t.map.modeLabel}>
+                {/* Перемикач вкладок — під глобусом (пилюля, активна — градієнт) */}
+                <div
+                  className="mt-4 flex flex-wrap justify-center gap-1 rounded-[26px] border border-border p-1.5"
+                  role="group"
+                  aria-label={t.map.modeLabel}
+                  style={{ background: "var(--card)" }}
+                >
                   <button
                     type="button"
                     onClick={() => { setMapMode("threats"); setSelectedCountry(null); }}
-                    className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-all sm:text-xs ${
+                    className={`rounded-full px-4 py-2 text-xs font-semibold transition-all sm:text-sm ${
                       mapMode === "threats"
-                        ? "bg-primary text-black shadow-[0_0_12px_rgba(255,255,255,0.3)]"
-                        : "border border-border bg-panel-raised text-text-secondary hover:border-primary/40 hover:text-text-primary"
+                        ? "text-[color:var(--on-accent)] shadow-[0_0_16px_color-mix(in_srgb,var(--accent)_35%,transparent)]"
+                        : "text-text-secondary hover:text-text-primary"
                     }`}
+                    style={mapMode === "threats" ? { backgroundImage: "var(--accent-grad)" } : undefined}
                   >
                     {t.map.modeThreats}
                   </button>
                   <button
                     type="button"
                     onClick={() => { setMapMode("ddos"); setSelectedCountry(null); }}
-                    className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-all sm:text-xs ${
+                    className={`rounded-full px-4 py-2 text-xs font-semibold transition-all sm:text-sm ${
                       mapMode === "ddos"
-                        ? "bg-critical text-black shadow-[0_0_12px_rgba(255,255,255,0.3)]"
-                        : "border border-border bg-panel-raised text-text-secondary hover:border-critical/40 hover:text-text-primary"
+                        ? "bg-text-primary text-bg"
+                        : "text-text-secondary hover:text-text-primary"
                     }`}
                   >
                     {t.map.modeDdos}
                   </button>
                 </div>
+
+                {/* Підпис під вкладками */}
+                <p className="mt-3 max-w-[520px] text-center text-xs leading-relaxed text-text-muted sm:text-sm">
+                  {mapMode === "ddos" ? t.map.ddos.subtitle : t.map.subtitle}
+                </p>
+
+                {/* Додаткові перемикачі DDoS (Layer/цілі-джерела) — збережені */}
+                {mapMode === "ddos" && (
+                  <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-[11px] sm:text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setDdosLayer("layer3")}
+                      title={(t.map.ddos as any).layer3Desc ?? ""}
+                      className={`rounded-full px-3 py-1 font-medium transition-all ${
+                        ddosLayer === "layer3"
+                          ? "bg-panel-raised text-text-primary ring-1 ring-border-strong"
+                          : "text-text-secondary hover:text-text-primary"
+                      }`}
+                    >
+                      {t.map.ddos.layer3}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDdosLayer("layer7")}
+                      title={(t.map.ddos as any).layer7Desc ?? ""}
+                      className={`rounded-full px-3 py-1 font-medium transition-all ${
+                        ddosLayer === "layer7"
+                          ? "bg-panel-raised text-text-primary ring-1 ring-border-strong"
+                          : "text-text-secondary hover:text-text-primary"
+                      }`}
+                    >
+                      {t.map.ddos.layer7}
+                    </button>
+                    <span className="mx-1 hidden h-3 w-px bg-border sm:block" />
+                    <button
+                      type="button"
+                      onClick={() => setDdosSide("targets")}
+                      className={`rounded-full px-3 py-1 font-medium transition-all ${
+                        ddosSide === "targets"
+                          ? "bg-panel-raised text-text-primary ring-1 ring-border-strong"
+                          : "text-text-secondary hover:text-text-primary"
+                      }`}
+                    >
+                      {t.map.ddos.targets}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDdosSide("origins")}
+                      className={`rounded-full px-3 py-1 font-medium transition-all ${
+                        ddosSide === "origins"
+                          ? "bg-panel-raised text-text-primary ring-1 ring-border-strong"
+                          : "text-text-secondary hover:text-text-primary"
+                      }`}
+                    >
+                      {t.map.ddos.origins}
+                    </button>
+                  </div>
+                )}
               </div>
 
-              {mapMode === "ddos" && (
-                <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setDdosLayer("layer3")}
-                    title={(t.map.ddos as any).layer3Desc ?? ""}
-                    className={`rounded-md px-2.5 py-1 font-medium transition-all ${
-                      ddosLayer === "layer3"
-                        ? "bg-panel-raised text-text-primary ring-1 ring-border-strong"
-                        : "text-text-secondary hover:text-text-primary"
-                    }`}
-                  >
-                    {t.map.ddos.layer3}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDdosLayer("layer7")}
-                    title={(t.map.ddos as any).layer7Desc ?? ""}
-                    className={`rounded-md px-2.5 py-1 font-medium transition-all ${
-                      ddosLayer === "layer7"
-                        ? "bg-panel-raised text-text-primary ring-1 ring-border-strong"
-                        : "text-text-secondary hover:text-text-primary"
-                    }`}
-                  >
-                    {t.map.ddos.layer7}
-                  </button>
-                  <span className="mx-1 hidden h-3 w-px bg-border sm:block" />
-                  <button
-                    type="button"
-                    onClick={() => setDdosSide("targets")}
-                    className={`rounded-md px-2.5 py-1 font-medium transition-all ${
-                      ddosSide === "targets"
-                        ? "bg-panel-raised text-text-primary ring-1 ring-border-strong"
-                        : "text-text-secondary hover:text-text-primary"
-                    }`}
-                  >
-                    {t.map.ddos.targets}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDdosSide("origins")}
-                    className={`rounded-md px-2.5 py-1 font-medium transition-all ${
-                      ddosSide === "origins"
-                        ? "bg-panel-raised text-text-primary ring-1 ring-border-strong"
-                        : "text-text-secondary hover:text-text-primary"
-                    }`}
-                  >
-                    {t.map.ddos.origins}
-                  </button>
+              {/* ── Права колонка: AI Аналіз (фіолет) + Топ країн-цілей ── */}
+              <div className="flex min-w-0 flex-col gap-3 min-[1100px]:h-[412px] min-[1100px]:min-h-0">
+                <div data-agent-target="ai" className="aurora-ai min-[1100px]:h-[286px] shrink-0 rounded-[28px] border p-1">
+                  <AiPreviewCard />
                 </div>
-              )}
 
-              <p className="mb-4 text-xs text-text-secondary sm:text-sm">
-                {mapMode === "ddos" ? t.map.ddos.subtitle : t.map.subtitle}
-              </p>
-              {mapMode === "ddos" ? (
-                <DdosMap
-                  stats={ddosStats}
-                  layer={ddosLayer}
-                  side={ddosSide}
-                  loading={loading}
-                  selectedCountry={selectedCountry}
-                  onCountrySelect={setSelectedCountry}
-                  compact
-                />
-              ) : (
-                <>
+                <div className="card flex min-w-0 flex-1 flex-col min-h-0 overflow-hidden p-4 sm:p-5">
+                  <HudTitle
+                    label={mapMode === "ddos" ? (ddosSide === "targets" ? t.map.ddos.targets : t.map.ddos.origins) : t.sections.topAttackerCountries}
+                    accent="signal"
+                    className="mb-1"
+                  />
+                  <p className="mb-2 text-xs text-text-secondary sm:text-sm">
+                    {mapMode === "ddos" ? t.map.ddos.subtitle : t.sections.attackerCountriesSubtitle}
+                  </p>
                   {loading ? (
                     <div className="flex h-64 items-center justify-center">
                       <div className="h-8 w-8 spinner-glow" />
                     </div>
                   ) : (
-                    <ThreatMap
-                      byCountry={stats?.by_country ?? []}
-                      ddosOrigins={stats?.ddos_origins ?? []}
-                      ddosTargets={stats?.ddos_targets ?? []}
-                      selectedCountry={selectedCountry}
-                      onCountrySelect={setSelectedCountry}
-                    />
+                    <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
+                      <TopCountriesPanel
+                        mode={mapMode}
+                        iocData={stats?.by_country ?? []}
+                        ddosData={ddosTopItems}
+                        ddosLayer={ddosLayer}
+                        ddosSide={ddosSide}
+                        selectedCountry={selectedCountry}
+                        onSelectCountry={setSelectedCountry}
+                      />
+                    </div>
                   )}
-                </>
-              )}
+                </div>
+              </div>
             </div>
-            <div className="card hud-corners p-4 sm:p-5">
-              <HudTitle
-                label={mapMode === "ddos" ? (ddosSide === "targets" ? t.map.ddos.targets : t.map.ddos.origins) : t.sections.topAttackerCountries}
-                accent="signal"
-                className="mb-1"
-              />
-              <p className="mb-2 text-xs text-text-secondary sm:text-sm">
-                {mapMode === "ddos" ? t.map.ddos.subtitle : t.sections.attackerCountriesSubtitle}
-              </p>
+
+            {/* ── Нижній ряд: Active · New 24h · Записів · Джерела · UA AI ── */}
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+              <div data-agent-target="active">
+                <StatCard label={t.stats.active} value={stats?.active_exploits ?? "—"} accent="warning" icon={<TargetIcon />} delay={180} hint={(t as any).statsHints?.active} big />
+              </div>
+              <div data-agent-target="new24">
+                <StatCard label={t.stats.new24h} value={stats?.new_cve_24h ?? "—"} accent="signal" icon={<SparklesIcon />} delay={240} hint={(t as any).statsHints?.new24h} big />
+              </div>
+              <div data-agent-target="records">
+                <StatCard label={t.header.records.length > 20 ? "Всього записів" : t.header.records} value={stats?.total_threats ?? "—"} icon={<DatabaseIcon />} delay={300} big />
+              </div>
+              <div data-agent-target="sources">
+                <StatCard label={t.header.sources} value={sourcesMeta ? `${sourcesMeta.active}/${sourcesMeta.total}` : "—"} icon={<SourcesIconSmall />} delay={360} big />
+              </div>
+              {/* Плитка «Україна AI» */}
+              <Link
+                href="/ai?tab=ukraine"
+                className="animate-slide-up-fade card group relative flex h-full flex-col justify-between overflow-hidden p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong"
+                style={{ animationDelay: "420ms" }}
+                title={(t as any).sections.aiUkraineButton}
+              >
+                <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-primary/0 via-signal to-primary/0 opacity-60" />
+                <div className="flex w-full items-start justify-between gap-2">
+                  <p className="min-w-0 truncate font-mono text-[10px] font-semibold uppercase tracking-wider text-text-secondary">
+                    {t.sections.aiUkraine ?? "AI-аналіз України"}
+                  </p>
+                  <UaFlag className="h-3.5 w-5 flex-shrink-0 rounded shadow-sm" />
+                </div>
+                <p className="mt-1.5 font-display text-3xl font-bold leading-none tracking-tight text-text-primary text-glow">
+                  AI
+                </p>
+                <span className="mt-1.5 inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-wider text-text-muted transition-transform duration-300 group-hover:translate-x-0.5">
+                  {t.sections.aiAnalyze ?? ""} →
+                </span>
+              </Link>
+            </div>
+          </section>
+
+          {/* ── Нижче першого екрана: аврора приглушена (скрол без «сліпоти») ── */}
+          <div className="aurora-lower">
+          {/* ── 1. Країни: джерела та цілі (макет): сітка 3 колонки, клітинки 46px.
+             Дані — з /stats (by_country + ddos_origins/ddos_targets), без нових чисел.
+             Не залежить від вкладки карти (спека ТЗ). ── */}
+          <section className="mb-6 animate-fade-in-up" style={{ animationDelay: "120ms" }}>
+            <div className="card p-4 sm:p-6">
+              <h2 className="flex min-w-0 items-center gap-2 font-display text-lg font-bold text-text-primary sm:text-xl">
+                {(t as any).sections.countriesGrid ?? t.sections.topAttackerCountries}
+              </h2>
               {loading ? (
-                <div className="flex h-64 items-center justify-center">
+                <div className="mt-4 flex h-32 items-center justify-center">
                   <div className="h-8 w-8 spinner-glow" />
                 </div>
               ) : (
-                <TopCountriesPanel
-                  mode={mapMode}
-                  iocData={stats?.by_country ?? []}
-                  ddosData={ddosTopItems}
-                  ddosLayer={ddosLayer}
-                  ddosSide={ddosSide}
-                  selectedCountry={selectedCountry}
-                  onSelectCountry={setSelectedCountry}
-                />
+                <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {(stats?.by_country ?? []).slice(0, 12).map((d) => {
+                    const code = COUNTRY_TO_ISO[d.country] ?? "";
+                    const countryNames = t.map.countries as Record<string, string>;
+                    const asSource = (stats?.ddos_origins ?? []).some(
+                      (o) => (o.code || "").toUpperCase() === code
+                    );
+                    const asTarget = (stats?.ddos_targets ?? []).some(
+                      (o) => (o.code || "").toUpperCase() === code
+                    );
+                    return (
+                      <div
+                        key={d.country}
+                        className="flex h-[46px] items-center gap-2 rounded-[14px] border border-border px-4"
+                        style={{ background: "var(--soft)" }}
+                      >
+                        <span className="truncate text-sm font-semibold text-text-primary sm:text-base">
+                          {countryName(d.country, countryNames, code)}
+                        </span>
+                        {asSource && (
+                          <span
+                            className="flex-shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
+                            style={{
+                              background: "color-mix(in srgb, var(--critical) 18%, transparent)",
+                              color: "color-mix(in srgb, var(--critical) 75%, var(--text))",
+                            }}
+                          >
+                            {t.map.ddos.origins}
+                          </span>
+                        )}
+                        {asTarget && (
+                          <span
+                            className="flex-shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
+                            style={{
+                              background: "color-mix(in srgb, var(--accent) 15%, transparent)",
+                              color: "color-mix(in srgb, var(--accent) 85%, var(--text))",
+                            }}
+                          >
+                            {t.map.ddos.targets}
+                          </span>
+                        )}
+                        <span className="ml-auto flex-shrink-0 font-mono text-sm font-bold text-text-primary">
+                          {d.count}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
               )}
-              {mapMode === "threats" && (
-                <p className="mt-2 text-center text-[9px] text-text-muted italic">
+              {/* Оговорки: дані + геолокація (без скорочень, з макета/існуючих
+                  ключів i18n — жодних нових чисел) */}
+              <div className="mt-4 space-y-1.5 text-xs leading-relaxed text-text-muted">
+                <p>
                   {lang === "uk"
-                    ? "* Кількість = згадування в записах; одна загроза може стосуватися кількох країн"
+                    ? "Не залежить від вкладки карти · IoC-дані з ThreatFox/URLhaus. * Кількість = згадування в записах; одна загроза може стосуватися кількох країн."
                     : lang === "de"
-                    ? "* Anzahl = ErwГ¤hnungen; eine Bedrohung kann mehrere LГ¤nder betreffen"
-                    : "* Count = mentions in records; one threat may relate to multiple countries"}
+                      ? "Unabhängig vom Karten-Tab · IoC-Daten aus ThreatFox/URLhaus. * Anzahl = Erwähnungen; eine Bedrohung kann mehrere Länder betreffen."
+                      : "Independent of the map tab · IoC data from ThreatFox/URLhaus. * Count = mentions in records; one threat may relate to multiple countries."}
                 </p>
-              )}
-              <p className="mt-2 border-t border-border pt-2 text-center text-[10px] leading-relaxed text-text-muted italic">
-                {t.sections.geoDisclaimer}
-              </p>
+                <p>{t.sections.geoDisclaimer}</p>
+              </div>
             </div>
           </section>
           <section className="mb-4 animate-fade-in-up sm:mb-6" style={{ animationDelay: "260ms" }}>
@@ -543,8 +690,13 @@ export default function DashboardPage() {
                         (severityTotal > 0 ? (count / severityTotal) * 100 : 0);
                       const pct = Math.round(rawPct * 10) / 10;
                       const pctLabel = pct > 0 && pct < 0.1 ? "<0.1" : pct.toFixed(1).replace(/\.0$/, "");
-                      const colors: Record<string, string> = {
-                        Critical: "bg-critical", High: "bg-warning", Medium: "bg-info", Low: "bg-border-strong", Unknown: "bg-text-muted"
+                      // Aurora (спека): Critical/High/Medium/Low/Unknown — тільки токени
+                      const sevColor: Record<string, string> = {
+                        Critical: "var(--sev-critical)",
+                        High: "var(--sev-high)",
+                        Medium: "var(--sev-medium)",
+                        Low: "var(--sev-low)",
+                        Unknown: "var(--sev-unknown)",
                       };
                       return (
                         <div key={sev}>
@@ -553,7 +705,10 @@ export default function DashboardPage() {
                             <span className="font-mono">{count} ({pctLabel}%)</span>
                           </div>
                           <div className="h-2 overflow-hidden rounded-full bg-panel-raised">
-                            <div className={`h-full rounded-full ${colors[sev]} transition-all duration-1000 ease-out`} style={{ width: `${Math.min(100, pct)}%` }} />
+                            <div
+                              className="h-full rounded-full transition-all duration-1000 ease-out"
+                              style={{ width: `${Math.min(100, pct)}%`, background: sevColor[sev] }}
+                            />
                           </div>
                         </div>
                       );
@@ -566,15 +721,24 @@ export default function DashboardPage() {
                     {(["In the wild", "Weaponized", "PoC", "Unknown"] as const).map((status) => {
                       const count = exploitBreakdown[status] ?? 0;
                       if (count === 0) return null;
-                      const dotColor = status === "In the wild" ? "bg-critical animate-pulse" : status === "Weaponized" ? "bg-warning" : status === "PoC" ? "bg-signal" : "bg-border-strong";
+                      // Aurora: ті самі тони, що й у критичності; великі числа
+                      const statusColor =
+                        status === "In the wild" ? "var(--sev-critical)"
+                        : status === "Weaponized" ? "var(--sev-high)"
+                        : status === "PoC" ? "var(--sev-medium)"
+                        : "var(--sev-unknown)";
+                      const dotColor = status === "In the wild" ? "animate-pulse" : "";
                       const label = status === "In the wild" ? t.exploitStatus.inTheWild : status === "Weaponized" ? t.exploitStatus.weaponized : status === "PoC" ? t.exploitStatus.poc : t.exploitStatus.unknown;
                       return (
                         <div key={status} className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <span className={`h-2.5 w-2.5 rounded-full ${dotColor}`} />
+                          <div className="flex items-center gap-3">
+                            <span
+                              className={`h-3 w-3 rounded-full ${dotColor}`}
+                              style={{ background: statusColor }}
+                            />
                             <span className="text-sm text-text-secondary">{label}</span>
                           </div>
-                          <span className="font-mono text-sm font-bold text-text-primary">{count}</span>
+                          <span className="font-display text-2xl font-bold text-text-primary">{count}</span>
                         </div>
                       );
                     })}
@@ -650,16 +814,19 @@ export default function DashboardPage() {
                 {stats?.by_source.map((s, i) => (
                   <span
                     key={s.source}
-                    className="animate-fade-in inline-flex items-center gap-1.5 rounded-full border border-border bg-panel-raised px-2.5 py-1 text-[11px] font-medium text-text-secondary shadow-sm transition-all hover:scale-105 hover:shadow-md sm:px-3 sm:py-1.5 sm:text-xs"
+                    className="animate-fade-in inline-flex items-center gap-1.5 rounded-full border border-border bg-panel-raised px-3 py-1.5 text-xs font-medium text-text-secondary shadow-sm transition-all hover:scale-105 hover:shadow-md"
                     style={{ animationDelay: `${600 + i * 40}ms` }}
                   >
                     {s.source}
-                    <span className="font-mono font-bold text-text-primary">{s.count}</span>
+                    <span className="font-mono font-bold" style={{ color: "var(--accent)" }}>
+                      {s.count}
+                    </span>
                   </span>
                 ))}
               </div>
             </div>
           </section>
+          </div>
         </div>
       </div>
     </AdminShell>
@@ -778,15 +945,8 @@ function ClockIcon() {
   );
 }
 
-const IOC_SOURCE_COLOR: Record<string, string> = {
-  "ThreatFox": "text-critical/80 border-critical/30 bg-critical/10",
-  "MalwareBazaar": "text-warning border-warning/30 bg-warning/10",
-  "AlienVault OTX": "text-info border-info/30 bg-info/10",
-};
-
 function IocCard({ threat, index }: { threat: Threat; index: number }) {
   const iocValue = (threat.summary?.split("\n")[0] || threat.external_id || "").slice(0, 60);
-  const sourceStyle = IOC_SOURCE_COLOR[threat.source] ?? "text-signal border-signal/30 bg-signal/10";
   const host = (() => {
     try {
       return new URL(threat.url ?? "").hostname;
@@ -803,7 +963,14 @@ function IocCard({ threat, index }: { threat: Threat; index: number }) {
       style={{ animationDelay: `${index * 40}ms` }}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-bold ${sourceStyle}`}>
+        {/* Чип-джерело (макет): скруглена пігулка на тоні --info */}
+        <span
+          className="inline-flex items-center gap-1 rounded-[10px] px-2 py-0.5 font-mono text-[10px] font-bold"
+          style={{
+            background: "color-mix(in srgb, var(--info) 20%, transparent)",
+            color: "var(--text)",
+          }}
+        >
           {threat.source}
         </span>
         <span className={`h-2 w-2 flex-shrink-0 rounded-full ${threat.severity === "Critical" ? "bg-critical" : threat.severity === "High" ? "bg-warning" : threat.severity === "Medium" ? "bg-info" : "bg-border-strong"}`} />

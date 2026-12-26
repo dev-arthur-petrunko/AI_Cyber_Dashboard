@@ -7,6 +7,7 @@ export function StatCard({
   icon,
   delay = 0,
   hint,
+  big = false,
 }: {
   label: string;
   value: number | string;
@@ -14,31 +15,33 @@ export function StatCard({
   icon?: ReactNode;
   delay?: number;
   hint?: string;
+  /** Aurora: плитка першого екрана — число 40px Space Grotesk, radius 24px. */
+  big?: boolean;
 }) {
   const accentColor = {
-    // Critical — єдиний червоний акцент сайту (#E5322D, рішення власника)
-    critical: "text-[#E5322D]",
+    // Critical — токен --critical (Aurora; у палітрах 0–5 своя червона)
+    critical: "text-critical",
     warning: "text-warning",
     signal: "text-signal",
     default: "text-text-primary",
   }[accent ?? "default"];
 
   const iconBg = {
-    critical: "bg-[#E5322D]/12",
+    critical: "bg-critical/12",
     warning: "bg-warning/10",
     signal: "bg-signal/10",
     default: "bg-panel-raised",
   }[accent ?? "default"];
 
   const accentBar = {
-    critical: "from-[#E5322D]/0 via-[#E5322D] to-[#E5322D]/0",
+    critical: "from-critical/0 via-critical to-critical/0",
     warning: "from-warning/0 via-warning to-warning/0",
     signal: "from-signal/0 via-signal to-signal/0",
     default: "from-primary/0 via-primary to-primary/0",
   }[accent ?? "default"];
 
   const accentGlow = {
-    critical: "bg-[#E5322D]/18",
+    critical: "bg-critical/18",
     warning: "bg-warning/10",
     signal: "bg-signal/10",
     default: "bg-primary/5",
@@ -72,9 +75,9 @@ export function StatCard({
 
   return (
     <div
-      className={`animate-slide-up-fade card group relative h-full overflow-hidden p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong sm:p-4${
-        accent === "critical" ? " border-[#E5322D]/45 bg-[#E5322D]/[0.05]" : ""
-      }`}
+      className={`animate-slide-up-fade card group relative h-full overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong ${
+        big ? "rounded-[24px] p-4 sm:p-6" : "rounded-xl p-3 sm:p-4"
+      }${accent === "critical" ? " border-critical/45 bg-critical/[0.05]" : ""}`}
       style={{ animationDelay: `${delay}ms` }}
     >
       <span className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r ${accentBar} opacity-60 transition-opacity duration-200 group-hover:opacity-100`} />
@@ -82,7 +85,11 @@ export function StatCard({
       <div className="relative flex h-full items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate font-mono text-[10px] font-semibold uppercase tracking-wider text-text-secondary">{label}</p>
-          <p className={`mt-2 text-3xl font-bold leading-none tracking-tight text-glow ${accentColor}`}>
+          <p
+            className={`mt-2 font-display font-bold leading-none tracking-tight text-glow ${accentColor} ${
+              big ? "text-[36px] sm:text-[40px]" : "text-3xl"
+            }`}
+          >
             {displayValue}
           </p>
         </div>

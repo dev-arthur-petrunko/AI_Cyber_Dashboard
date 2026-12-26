@@ -4,8 +4,9 @@ import { Severity, ExploitMaturity } from "@/lib/types";
 import { useTranslation } from "./LanguageContext";
 
 const SEVERITY_COLOR: Record<Severity, string> = {
-  // Ч/б: різниця щільністю, не кольором
-  Critical: "bg-black text-white border border-black dark:bg-white dark:text-black dark:border-white",
+  // Aurora: Critical — червона пилюля з темним текстом (макет);
+  // решта — рамки різної щільності (Severity = щільність, як і раніше).
+  Critical: "bg-critical text-[color:var(--on-accent)] font-bold",
   High: "border-[1.5px] border-text-primary text-text-primary",
   Medium: "border border-border-strong text-text-secondary",
   Low: "text-text-muted",
@@ -17,7 +18,7 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
   return (
     <span
       title={severity === "Unknown" ? t.table.unknownSeverityTooltip : undefined}
-      className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-[11px] font-semibold uppercase tracking-wide ${SEVERITY_COLOR[severity]} ${severity === "Unknown" ? "cursor-help" : ""}`}
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-1 font-mono text-[11px] font-semibold uppercase tracking-wide ${SEVERITY_COLOR[severity]} ${severity === "Unknown" ? "cursor-help" : ""}`}
     >
       {severity === "High" && (
         <span className="h-1.5 w-1.5 rounded-full bg-current" />
@@ -39,15 +40,15 @@ export function ExploitMaturityBadge({ maturity }: { maturity: ExploitMaturity }
     "In the wild": t.exploitStatus.inTheWild,
     Unknown: t.exploitStatus.unknown,
   };
-  // Ч/б: In the wild — суцільна заливка, Weaponized — рамка, PoC — тонка рамка
+  // Aurora: In the wild — червона точка/акцент, Weaponized — рамка, PoC — тонка
   const boxCls =
     maturity === "In the wild"
-      ? "bg-black text-white border border-black dark:bg-white dark:text-black dark:border-white"
+      ? "bg-critical/15 text-critical border border-critical/50 font-bold"
       : maturity === "Weaponized"
         ? "border-[1.5px] border-text-primary text-text-primary"
         : "border border-border-strong text-text-secondary";
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs font-medium ${boxCls}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${boxCls}`}>
       {MATURITY_LABEL[maturity]}
     </span>
   );

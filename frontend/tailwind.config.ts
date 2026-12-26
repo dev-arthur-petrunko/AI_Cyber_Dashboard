@@ -33,6 +33,8 @@ module.exports = {
       fontFamily: {
         mono: ["var(--font-mono)", "ui-monospace", "monospace"],
         sans: ["var(--font-sans)", "ui-sans-serif", "sans-serif"],
+        // Aurora: заголовки та великі числа (Space Grotesk; кирилиця → Inter)
+        display: ["var(--font-display)", "var(--font-sans)", "ui-sans-serif", "sans-serif"],
       },
       boxShadow: {
         sm: "0 1px 2px 0 rgb(0 0 0 / 0.05)",

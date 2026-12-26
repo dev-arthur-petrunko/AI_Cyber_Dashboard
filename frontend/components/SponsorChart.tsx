@@ -5,17 +5,8 @@ import { useTranslation } from "./LanguageContext";
 import { SPONSOR_NAMES } from "@/lib/i18n";
 
 // Ч/б: спонсоры различаются плотностью серого
-const SPONSOR_COLORS: Record<string, string> = {
-  Russia: "#F5F5F5",
-  China: "#C9C9C9",
-  "North Korea": "#9CA3AF",
-  Iran: "#737373",
-  Belarus: "#525252",
-};
-
-function gradient(color: string): string {
-  return `linear-gradient(90deg, ${color}F2 0%, ${color}A6 100%)`;
-}
+// Aurora: усі полоси спонсорів — один градієнт #ff5774 → #b06bff (спека ТЗ)
+const SPONSOR_GRADIENT = "linear-gradient(90deg, #ff5774, #b06bff)";
 
 export function SponsorChart({
   data,
@@ -55,7 +46,6 @@ export function SponsorChart({
         {data.map((d, i) => {
           const pct = (d.count / maxValue) * 100;
           const share = total ? Math.round((d.count / total) * 100) : 0;
-          const color = SPONSOR_COLORS[d.sponsor] ?? "#64748B";
           return (
             <div
               key={d.sponsor}
@@ -75,15 +65,15 @@ export function SponsorChart({
                 {sponsorName(d.sponsor)}
               </span>
               <div
-                className={`h-5 flex-1 overflow-hidden rounded-md bg-panel-raised ${
+                className={`h-[18px] flex-1 overflow-hidden rounded-full bg-panel-raised ${
                   selected === d.sponsor ? "ring-1 ring-white/30" : ""
                 }`}
               >
                 <div
-                  className="h-full rounded-md transition-[width] duration-1000 ease-out"
+                  className="h-full rounded-full transition-[width] duration-1000 ease-out"
                   style={{
                     width: animated ? `${pct}%` : "0%",
-                    background: gradient(color),
+                    background: SPONSOR_GRADIENT,
                   }}
                 />
               </div>

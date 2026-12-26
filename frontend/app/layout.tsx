@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { JetBrains_Mono } from "next/font/google";
+import { Space_Grotesk } from "next/font/google";
 import { cookies } from "next/headers";
 import "./globals.css";
 import { LanguageProvider } from "@/components/LanguageContext";
@@ -16,6 +17,14 @@ const jetbrains = JetBrains_Mono({
   subsets: ["latin", "cyrillic"],
   display: "swap",
   variable: "--font-mono",
+});
+
+// Aurora: Space Grotesk — заголовки та великі числа (ТЗ). У кирилиці шрифт
+// немає гліфів — fallback на Inter (--font-sans) автоматично підставить.
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-display",
 });
 
 const LANGS: Language[] = ["uk", "en", "pl", "fr", "de"];
@@ -59,7 +68,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const lang = getLang();
   return (
-    <html lang={lang} suppressHydrationWarning className={`${inter.variable} ${jetbrains.variable} dark`}>
+    <html lang={lang} suppressHydrationWarning className={`${inter.variable} ${jetbrains.variable} ${spaceGrotesk.variable} dark`}>
       <head>
         <script
           dangerouslySetInnerHTML={{

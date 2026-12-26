@@ -20,7 +20,7 @@ export function HudTitle({
   className?: string;
 }) {
   return (
-    <h2 className={`flex min-w-0 items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-text-secondary sm:text-xs ${className}`}>
+    <h2 className={`flex min-w-0 items-center gap-2 font-display text-base font-bold tracking-tight text-text-primary sm:text-lg ${className}`}>
       <span className={`dot-glow inline-block h-2 w-2 flex-shrink-0 animate-pulse rounded-full ${DOT[accent]}`} />
       <span className="truncate">{label}</span>
     </h2>

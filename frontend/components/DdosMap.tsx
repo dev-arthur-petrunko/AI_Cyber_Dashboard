@@ -37,9 +37,9 @@ import type { DdosLayer, DdosStats } from "@/lib/types";
 
 type Side = "targets" | "origins";
 
-const CRITICAL = "#F5F5F5"; // ч/б: цілі — світлі
-const ORIGIN = "#8A8A8A"; // ч/б: джерела — сірі
-const SUCCESS = "#B8B8B8"; // ч/б: спадання
+const CRITICAL = "var(--critical)"; // Aurora: цілі — маркери загроз (червоний)
+const ORIGIN = "var(--muted)"; // Aurora: джерела — приглушені
+const SUCCESS = "var(--online)"; // Aurora: успішні/спадання
 
 type CountryDatum = { iso2: string; value: number };
 
@@ -135,7 +135,7 @@ export function DdosMap({
 
   const hasData = mapData.length > 0 || chartData.length > 0;
 
-  const baseFill = isDark ? "#1C1C1C" : "#CBD5E1";
+  const baseFill = "color-mix(in srgb, var(--land) 30%, var(--ocean))";
 
   const scaleFill = (value: number) => {
     const ratio = 0.3 + 0.7 * (value / maxValue);
@@ -551,10 +551,10 @@ function DdosPlanet({
     return list;
   }, [targets, origins]);
 
-  const oceanInner = isDark ? "#182338" : "#EDF2F7";
-  const oceanOuter = isDark ? "#0C1424" : "#DDE5EE";
-  const borderColor = isDark ? "rgba(148,163,184,0.35)" : "rgba(255,255,255,0.85)";
-  const gridStroke = isDark ? "rgba(148,163,184,0.14)" : "rgba(100,116,139,0.18)";
+  const oceanInner = isDark ? "var(--ocean)" : "#EDF2F7";
+  const oceanOuter = isDark ? "color-mix(in srgb, var(--ocean) 55%, #000000)" : "#DDE5EE";
+  const borderColor = isDark ? "color-mix(in srgb, var(--accent) 35%, transparent)" : "rgba(255,255,255,0.85)";
+  const gridStroke = isDark ? "color-mix(in srgb, var(--accent) 14%, transparent)" : "rgba(100,116,139,0.18)";
 
   return (
     <div className="flex justify-center">

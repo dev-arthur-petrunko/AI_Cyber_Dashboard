@@ -10,7 +10,7 @@
 //   з повноекранним меню (анімація появи).
 // - Справа: LanguageToggle, ThemeToggle, actions сторінки (кнопку ⟳ прибрано).
 
-import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslation } from "./LanguageContext";
@@ -41,10 +41,7 @@ export function TopNav({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [width, setWidth] = useState(1440);
-  // Підкреслення: transform + width активного пункту (px)
-  const [indicator, setIndicator] = useState({ x: 0, w: 0, visible: false });
-  // Лічильник «перемикань» — для майбутнього кивка агента (етап 4/5)
-  const [pulse, setPulse] = useState(0);
+  // (старий індикатор-підкреслення прибрано: активний пункт — світла пилюля)
 
   const items: NavItem[] = [
     { href: "/", label: t.nav.dashboard },
@@ -64,7 +61,6 @@ export function TopNav({
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
-  const activeIndex = visible.findIndex((it) => isActive(it.href));
 
   // Ширина в'юпорта (для брейкпоінтів ТЗ 1100/768)
   useEffect(() => {
@@ -74,22 +70,7 @@ export function TopNav({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  // Позиція підкреслення: вимірюємо активний <Link> і малюємо лінію над ним
-  useLayoutEffect(() => {
-    const nav = listRef.current;
-    if (!nav || activeIndex < 0 || visibleCount === 0) {
-      setIndicator((s) => ({ ...s, visible: false }));
-      return;
-    }
-    const el = nav.querySelectorAll<HTMLAnchorElement>("a[data-nav]")[activeIndex];
-    if (!el) {
-      setIndicator((s) => ({ ...s, visible: false }));
-      return;
-    }
-    const navBox = nav.getBoundingClientRect();
-    const box = el.getBoundingClientRect();
-    setIndicator({ x: box.left - navBox.left, w: box.width, visible: true });
-  }, [activeIndex, visibleCount, width, pathname]);
+  // (вимірювання індикатора підкреслення прибрано — активний пункт: пилюля)
 
   // Закриття випадайки «Ще» кліком поза
   useEffect(() => {
@@ -104,14 +85,21 @@ export function TopNav({
   // Закриття мобільного меню при зміні маршруту
   useEffect(() => setMobileOpen(false), [pathname]);
 
-  const go = () => setPulse((p) => p + 1);
-
   return (
     <header
-      className="sticky top-0 z-30 border-b border-border"
-      style={{ background: "var(--panel-card)", backdropFilter: "blur(14px)" }}
+      className="sticky top-0 z-30"
+      style={{ background: "transparent" }}
     >
-      <div className="relative mx-auto flex h-14 max-w-[1600px] items-center gap-2 px-3 sm:px-4 lg:px-6">
+      {/* ── Меню-пилюля (макет Aurora): висота 58px, radius 30px, активний
+          пункт — світла пилюля з темним текстом. Усі функції збережені:
+          мова, тема, статус, записи, «Ще ▾», бургер. ── */}
+      <div
+        className="mx-auto mt-3 flex h-[58px] max-w-[1600px] items-center gap-2 rounded-[30px] border border-border px-3 sm:px-4 lg:px-6"
+        style={{
+          background: "var(--card)",
+          boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.10)",
+        }}
+      >
         {/* ── Пункти меню (десктоп ≥ 768px) ─────────────────────── */}
         {width >= 768 && (
           <nav ref={navRef} className="relative min-w-0 flex-1 md:block" aria-label="Main">
@@ -123,14 +111,11 @@ export function TopNav({
                     key={item.href}
                     href={item.href}
                     data-nav
-                    onClick={go}
                     aria-current={active ? "page" : undefined}
-                    className={`group relative whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] font-semibold tracking-wide transition-all duration-200 ${
-                      i > 0 ? "ml-0.5" : ""
-                    } ${
+                    className={`group relative whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-semibold tracking-wide transition-all duration-200 ${
                       active
-                        ? "bg-panel-raised text-text-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-                        : "text-text-secondary hover:bg-panel-raised/60 hover:text-text-primary"
+                        ? "bg-text-primary text-bg shadow-[0_0_16px_color-mix(in_srgb,var(--accent)_35%,transparent)]"
+                        : "text-text-secondary hover:text-text-primary"
                     }`}
                   >
                     {item.label}
@@ -161,7 +146,6 @@ export function TopNav({
                           href={item.href}
                           onClick={() => {
                             setMoreOpen(false);
-                            go();
                           }}
                           className={`block rounded-md px-3 py-2 text-[13px] font-medium transition-colors ${
                             isActive(item.href)
@@ -177,18 +161,7 @@ export function TopNav({
                 </div>
               )}
 
-              {/* Підкреслення активного пункту — плавно переїжджає */}
-              {indicator.visible && (
-                <span
-                  className="pointer-events-none absolute bottom-0 h-[2px] rounded-full bg-text-primary"
-                  style={{
-                    width: indicator.w,
-                    transform: `translateX(${indicator.x}px)`,
-                    transition: "transform 250ms cubic-bezier(0.23,1,0.32,1), width 250ms cubic-bezier(0.23,1,0.32,1)",
-                  }}
-                  aria-hidden="true"
-                />
-              )}
+              {/* Активний пункт — світла пилюля (макет Aurora) */}
             </div>
           </nav>
         )}
@@ -228,18 +201,18 @@ export function TopNav({
         </div>
       </div>
 
-      {/* ── Другий рядок меню: статус джерел (за наявності даних) ─
-          «74 із 93 джерел · оновлено 13.11, 22:27 · System Online»
-          («Синхронізовано …» і записи прибрано з цього рядка — за вимогою) */}
+      {/* ── Статусний рядок під заголовком (макет Aurora): mono 12px,
+          «74 із 93 джерел · оновлено … · System Online» (живий колір --online) ── */}
       {subtitle && (
-        <div className="border-t border-border/60">
-          <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-text-muted sm:px-4 lg:px-6">
-            <span className="whitespace-nowrap">{subtitle}</span>
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-text-secondary">
-              <span className="dot-glow h-1.5 w-1.5 animate-pulse rounded-full bg-signal text-signal" />
-              System Online
-            </span>
-          </div>
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-center gap-x-3 gap-y-1 px-3 pb-1 pt-2 font-mono text-xs uppercase tracking-wide text-text-muted sm:px-4 lg:px-6">
+          <span className="whitespace-nowrap">{subtitle}</span>
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap" style={{ color: "var(--online)" }}>
+            <span
+              className="h-2 w-2 animate-pulse rounded-full"
+              style={{ background: "var(--online)", boxShadow: "0 0 10px var(--online)" }}
+            />
+            System Online
+          </span>
         </div>
       )}
 
