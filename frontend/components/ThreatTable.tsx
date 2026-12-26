@@ -312,7 +312,9 @@ function MobileThreatCard({
         </span>
       </div>
 
-      <p className="mt-2 text-sm font-medium leading-snug text-text-primary" title={threat.title}>
+      {/* Перенос довгих тайтлів/токенів: без цього довга назва (CVE, URL)
+          роздувала scrollWidth і давала горизонтальний скролл на 390px */}
+      <p className="mt-2 break-words text-sm font-medium leading-snug text-text-primary" title={threat.title}>
         {threat.title}
       </p>
 
