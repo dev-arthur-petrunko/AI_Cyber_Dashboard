@@ -4,7 +4,7 @@
 
 Aggregator of global threat intelligence with a Ukrainian focus: 90+ open sources,
 hourly auto-refresh, AI analysis (Groq), DDoS/Phishing monitoring and an interactive
-threat map — wrapped in a strict black-and-white design with a living agent mascot.
+threat map — wrapped in the Aurora color theme with a living agent mascot.
 
 ![Dashboard](docs/screenshots/01-dashboard.png)
 
@@ -25,7 +25,8 @@ threat map — wrapped in a strict black-and-white design with a living agent ma
   maturity, CVE, date range, threat-actor, CSV export
 - 🕸 **Attribution** — Sankey `actor → country`, sponsor chart, sponsor-infrastructure lens
 - 🌐 **5 languages** — uk / en / pl / fr / de (cookie-based, SSR-safe)
-- 🌗 **Dark / light themes** — both strictly monochrome; red `#E5322D` appears **only** on the angry agent
+- 🌗 **Dark / light themes** — dark = Aurora (aurora glow backdrop), light = palette 5; red `#ff5774` appears **only** on Critical
+- 🎨 **6 spare palettes** — `html[data-palette="0..5"]` (monochrome / blue SOC / green / amber / violet / light)
 
 ![AI Analysis](docs/screenshots/02-ai.png)
 
@@ -101,14 +102,16 @@ Key options:
 
 ## 🎨 Design at a glance
 
-- **Monochrome only**: ink-on-dark-paper; semantic tokens (critical/warning/signal/info)
-  are gray RGB triplets in CSS variables, theme-aware via `.dark`.
-- **Severity = density**: Critical solid fill → High bold border → Medium thin border →
-  Low plain → Unknown dashed.
-- **Top navigation** with a sliding active underline (250 ms spring), «More ▾» dropdown
-  below 1100 px, full-screen burger menu below 768 px.
-- **Status line**: `74 із 93 джерел · оновлено … · System Online` + records counter in the corner.
-- Animations respect `prefers-reduced-motion`; particles pause on hidden tabs.
+- **Aurora theme (v2.1)**: dark-blue backdrop with radial color glows (blue / red / cyan / violet),
+  translucent rounded panels (28px), Space Grotesk headings, JetBrains Mono labels.
+- **Colors are CSS variables only** — semantic tokens (`critical`/`warning`/`signal`/`info`/`accent`)
+  plus severity tones (`--sev-*`); six spare palettes via `html[data-palette="0..5"]`,
+  light theme = palette 5. Red is used **only** for Critical + threat markers.
+- **Severity = tone**: Critical red pill → High/Medium/Low/Unknown via `--sev-*` bars.
+- **Top navigation**: 58px pill (30px radius), active item is a light pill with dark text;
+  «More ▾» dropdown below 1100 px, full-screen burger menu below 768 px.
+- **Status line** sits under the logo: `74 із 93 джерел · оновлено … · System Online`.
+- Animations respect `prefers-reduced-motion`; no blur-heavy shadows (scroll stays smooth).
 
 ---
 
