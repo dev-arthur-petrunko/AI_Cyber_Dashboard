@@ -248,13 +248,40 @@
 
 /* ─── Aurora: панелі першого екрана ───────────────────────────── */
 
+/* Перший екран «в усю висоту»: три колонки ділять бюджет висоти
+   (100dvh мінус логотип + рядок плиток), щоб Active/New 24h/Записи/
+   Джерела/Україна AI завжди потрапляли на перший екран на будь-якому
+   моніторі (ТЗ 29.12.2026). На вузьких (<1100px) — звичайний потік. */
+@media (min-width: 1100px) {
+  .first-screen-grid {
+    height: min(640px, calc(100dvh - 360px));
+    min-height: 300px;
+  }
+}
+
+/* Планета першого екрана: квадрат, розмір = min(400px, доступна висота
+   колонки). Висота колонки = 100dvh − 360 (резерв), накладні витрати
+   центра (вкладки+підпис+Layer+атрибуція+відступи) ≈ 167 → 100dvh − 540;
+   на вузьких екранах — звичайна ширина. */
+.first-screen-planet {
+  max-width: min(400px, 92vw);
+}
+@media (min-width: 1100px) {
+  .first-screen-planet {
+    max-width: min(400px, calc(100dvh - 540px));
+    min-width: 120px;
+  }
+}
+
 /* Critical: червоний градієнт + рамка + світіння (макет) */
 .aurora-critical {
   background: linear-gradient(150deg, rgba(255, 62, 100, 0.24), color-mix(in srgb, var(--card) 100%, transparent) 70%);
   box-shadow: 0 0 50px rgba(255, 45, 85, 0.22);
 }
-:root .aurora-critical {
-  /* світла тема: м'якший червоний без сильного світіння */
+/* Світла тема: м'якший червоний без світіння. ВАЖЛИВО: :root .x (0,1,1)
+   перебиває .x (0,1,0) і ДІЯВ у обидох темах — тому через :not(.dark),
+   інакше аврора-світіння в темній темі не працює. */
+:root:not(.dark) .aurora-critical {
   background: linear-gradient(150deg, rgba(200, 30, 30, 0.10), var(--card) 70%);
   box-shadow: none;
 }
@@ -267,7 +294,8 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.14),
     0 0 44px rgba(124, 92, 255, 0.22);
 }
-:root .aurora-ai {
+/* Світла тема: фіолетова рамка без світіння (аналогічно вище — :not(.dark)) */
+:root:not(.dark) .aurora-ai {
   border-color: rgba(124, 92, 255, 0.45);
   box-shadow: none;
 }
@@ -610,9 +638,9 @@
 /* Спіннер з glow */
 .spinner-glow {
   border: 2px solid var(--border);
-  border-top-color: #F5F5F5;
+  border-top-color: var(--text);
   border-radius: 9999px;
-  box-shadow: 0 0 12px color-mix(in srgb, #FFFFFF 25%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--text) 22%, transparent);
   animation: spin 0.7s linear infinite;
 }
 @keyframes spin {

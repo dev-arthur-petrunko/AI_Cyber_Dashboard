@@ -71,7 +71,7 @@ export function ThreatMap({
   );
 
   return (
-    <div>
+    <div className="w-full">
       <ThreatGlobe
         valueMap={valueMap}
         top={topCountries}
@@ -85,6 +85,11 @@ export function ThreatMap({
       {/* Список «країни + кількість атак» під планетою прибрано (ТЗ 26.12.2026):
           та сама інформація є в окні «Топ країн-цілей» праворуч (з підсвіткою
           мапи при наведенні) і в блоці «Країни: джерела та цілі» нижче. */}
+
+      {/* Невидимий плейсхолдер рядка атрибуції DDoS («Дані: Cloudflare Radar…»,
+          ~27px): у режимі загроз його немає, тож без плейсхолдера центральна
+          колонка «стрибала» би на 27px при перемиканні вкладок (ТЗ 29.12.2026). */}
+      <p className="mt-3 h-[14px]" aria-hidden="true"> </p>
     </div>
   );
 }
@@ -110,7 +115,7 @@ function ThreatGlobe({
   countryNames: Record<string, string>;
   onSelect: (code: string | null) => void;
 }) {
-  const D = 340; // діаметр планети (як у компактного DDoS-глобуса)
+  const D = 400; // діаметр планети (як у компактного DDoS-глобуса)
 
   const features = useMemo(() => countryFeatures(), []);
   const graticule = useMemo(() => geoGraticule10(), []);
@@ -236,14 +241,14 @@ function ThreatGlobe({
     : "rgba(100,116,139,0.18)";
 
   return (
-    <div className="flex justify-center">
+    <div className="mx-auto flex w-full max-w-[400px] justify-center">
       <svg
         viewBox={`0 0 ${D} ${D}`}
         width="100%"
-        style={{ maxWidth: D, margin: "0 auto", display: "block", touchAction: "pan-y" }}
+        style={{ margin: "0 auto", display: "block", touchAction: "pan-y" }}
         role="img"
         aria-label="Threat planet"
-        className={dragRef.current ? "cursor-grabbing" : "cursor-grab"}
+        className={`first-screen-planet ${dragRef.current ? "cursor-grabbing" : "cursor-grab"}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}

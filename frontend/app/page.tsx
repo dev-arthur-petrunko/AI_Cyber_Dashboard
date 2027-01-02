@@ -15,7 +15,7 @@ import { SponsorChart } from "@/components/SponsorChart";
 import { ThreatTable } from "@/components/ThreatTable";
 import { ThreatMap } from "@/components/ThreatMap";
 import { HudTitle } from "@/components/HudTitle";
-import { DdosMap, DdosTrend } from "@/components/DdosMap";
+import { DdosMap } from "@/components/DdosMap";
 import { UaFlag } from "@/components/UaFlag";
 import { AiPreviewCard } from "@/components/ai/AiCards";
 import { MethodologyPanel } from "@/components/MethodologyPanel";
@@ -163,8 +163,9 @@ export default function DashboardPage() {
   const recentPages = Math.max(1, Math.ceil(threats.length / RECENT_PAGE_SIZE));
   const pageThreats = threats.slice(recentPage * RECENT_PAGE_SIZE, (recentPage + 1) * RECENT_PAGE_SIZE);
 
-  // (ddosTopItems прибрано — праву панель тепер займає DdosTrend,
-  //  країни-цілі живуть у блоці «Країни: джерела та цілі»)
+  // (ddosTopItems прибрано — графік «Динаміка атак» із періодами лишився
+  //  на /ddos під планетою; на головній перший екран без графіка, щоб
+  //  вікна не стрибали; країни-цілі — у блоці «Країни: джерела та цілі»)
 
   return (
     <AdminShell
@@ -188,7 +189,7 @@ export default function DashboardPage() {
               (градієнт акцента), Space Grotesk 70px (макет 26.12.2026).
               Під ним — рядок статусу з джерелами/System Online. */}
           <section className="animate-fade-in-up mb-1 mt-1 flex flex-col items-center sm:mb-1.5">
-            <h1 className="flex select-none items-center gap-3 text-center font-display font-bold uppercase leading-none tracking-[0.04em] text-[34px] sm:gap-5 sm:text-6xl lg:text-[70px]">
+            <h1 className="flex select-none items-center gap-3 text-center font-display font-bold uppercase leading-none tracking-[0.04em] text-[30px] sm:gap-5 sm:text-5xl lg:text-[56px]">
               <span className="text-text-primary" style={{ textShadow: "var(--title-glow)" }}>
                 CYBER
               </span>
@@ -201,7 +202,7 @@ export default function DashboardPage() {
                   mood={agentMood}
                   size={54}
                   /* viewBox 40×46 — пропорції тримаємо (w-auto), lg 92px як у макеті */
-                  className="sm:h-[72px] sm:w-auto lg:h-[92px] lg:w-auto"
+                  className="sm:h-[56px] sm:w-auto lg:h-[72px] lg:w-auto"
                   laptop={agentLaptop}
                   onLaptopAnchor={setAgentAnchor}
                 />
@@ -240,12 +241,12 @@ export default function DashboardPage() {
             className="mb-4 animate-fade-in-up sm:mb-6"
             style={{ animationDelay: "80ms" }}
           >
-            <div className="grid grid-cols-1 gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)_400px]">
-              {/* ── Ліва колонка: Critical (360px) + (UA Alerts, EPSS Risk) ── */}
+            <div className="grid grid-cols-1 gap-3 first-screen-grid min-[1100px]:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)_minmax(0,0.9fr)] xl:grid-cols-[350px_minmax(0,1fr)_350px]">
+              {/* ── Ліва колонка: Critical (260px) + (UA Alerts, EPSS Risk) ── */}
               <div className="flex min-w-0 flex-col gap-3">
                 <div
                   data-agent-target="critical"
-                  className="aurora-critical group relative flex h-[240px] flex-col overflow-hidden rounded-[28px] border border-critical/45 p-5 sm:h-[300px] sm:p-6 min-[1100px]:h-[300px]"
+                  className="aurora-critical group relative flex h-[240px] flex-col overflow-hidden rounded-[28px] border border-critical/45 p-4 sm:h-[260px] sm:p-5 min-[1100px]:h-auto min-[1100px]:min-h-0 min-[1100px]:flex-1"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-critical">
@@ -264,14 +265,14 @@ export default function DashboardPage() {
                   </div>
                   <div className="mt-auto">
                     <p
-                      className="font-display font-bold leading-none tracking-tight text-critical text-[64px] sm:text-[92px] xl:text-[124px]"
+                      className="font-display font-bold leading-none tracking-tight text-critical text-[56px] sm:text-[76px] xl:text-[104px]"
                       style={{ textShadow: "0 0 40px color-mix(in srgb, var(--critical) 70%, transparent)" }}
                     >
                       {stats?.critical_threats ?? "—"}
                     </p>
                     <Link
                       href="/records"
-                      className="mt-6 inline-flex items-center gap-2 rounded-full bg-critical px-5 py-3 text-sm font-bold transition-transform duration-200 hover:scale-[1.03] active:scale-100"
+                      className="mt-4 inline-flex items-center gap-2 rounded-full bg-critical px-4 py-2.5 text-sm font-bold transition-transform duration-200 hover:scale-[1.03] active:scale-100"
                       style={{ color: "var(--on-accent)" }}
                     >
                       {t.sections.aiAnalyze} →
@@ -279,7 +280,7 @@ export default function DashboardPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-3">
                   <div data-agent-target="ua">
                     <StatCard
                       label={t.stats.uaAlerts}
@@ -305,7 +306,7 @@ export default function DashboardPage() {
               </div>
 
               {/* ── Центр: глобус + вкладки під ним (макет) ── */}
-              <div className="flex min-w-0 flex-col items-center">
+              <div className="flex min-w-0 flex-col items-center justify-center">
                 {loading ? (
                   <div className="flex h-64 items-center justify-center">
                     <div className="h-8 w-8 spinner-glow" />
@@ -366,9 +367,12 @@ export default function DashboardPage() {
                   {mapMode === "ddos" ? t.map.ddos.subtitle : t.map.subtitle}
                 </p>
 
-                {/* Додаткові перемикачі DDoS (Layer/цілі-джерела) — збережені */}
-                {mapMode === "ddos" && (
-                  <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-[11px] sm:text-xs">
+                {/* Додаткові перемикачі DDoS (Layer/цілі-джерела).
+                    Рядок рендериться ЗАВЖДИ (у режимі загроз — порожній
+                    плейсхолдер тієї ж висоти), щоб вікна нижче не стрибали. */}
+                <div className="mt-2 min-h-[24px]">
+                  {mapMode === "ddos" && (
+                    <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px] sm:text-xs">
                     <button
                       type="button"
                       onClick={() => setDdosLayer("layer3")}
@@ -417,42 +421,20 @@ export default function DashboardPage() {
                       {t.map.ddos.origins}
                     </button>
                   </div>
-                )}
+                  )}
+                </div>
               </div>
 
-              {/* ── Права колонка: AI Аналіз (фіолет) + Топ країн-цілей ── */}
-              <div className="flex min-w-0 flex-col gap-3 min-[1100px]:h-[412px] min-[1100px]:min-h-0">
-                <div data-agent-target="ai" className="aurora-ai min-[1100px]:h-[286px] shrink-0 rounded-[28px] border p-1">
+              {/* ── Права колонка: AI Аналіз ── */}
+              <div className="flex min-w-0 flex-col gap-3 min-[1100px]:h-full min-[1100px]:min-h-0">
+                <div data-agent-target="ai" className="aurora-ai h-full min-h-[220px] shrink-0 rounded-[28px] border p-1 min-[1100px]:h-auto min-[1100px]:min-h-0 min-[1100px]:flex-1">
                   <AiPreviewCard />
-                </div>
-
-                <div className="card flex min-w-0 flex-1 flex-col min-h-0 overflow-hidden p-4 sm:p-5">
-                  <HudTitle
-                    label={t.map.ddos.trend}
-                    accent="signal"
-                    className="mb-1"
-                  />
-                  <p className="mb-2 text-xs text-text-secondary sm:text-sm">
-                    {mapMode === "ddos"
-                      ? t.map.ddos.subtitle
-                      : lang === "uk"
-                        ? "Частка DDoS-трафіку за 30 днів (Cloudflare Radar); країни-цілі — у блоці «Країни: джерела та цілі» нижче."
-                        : lang === "de"
-                          ? "DDoS-Anteil über 30 Tage (Cloudflare Radar); Zielländer — im Block „Länder: Quellen und Ziele“ unten."
-                          : "DDoS share over 30 days (Cloudflare Radar); target countries — in the “Countries: sources and targets” block below."}
-                  </p>
-                  <div className="min-h-0 flex-1">
-                    {/* Міні-графік «Динаміка атак за 30 днів» (макет): той самий,
-                        що раніше був під планетою, тільки у правій колонці.
-                        Дані — /ddos-stats timeseries, без нових чисел. */}
-                    <DdosTrend stats={ddosStats} layer={ddosLayer} bare heightClass="h-full min-h-[140px]" />
-                  </div>
                 </div>
               </div>
             </div>
 
             {/* ── Нижній ряд: Active · New 24h · Записів · Джерела · UA AI ── */}
-            <div className="mt-3 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:gap-4 min-[820px]:grid-cols-5">
               <div data-agent-target="active">
                 <StatCard label={t.stats.active} value={stats?.active_exploits ?? "—"} accent="warning" icon={<TargetIcon />} delay={180} hint={(t as any).statsHints?.active} big />
               </div>
@@ -523,7 +505,7 @@ export default function DashboardPage() {
                     return (
                       <div
                         key={d.country}
-                        className="flex h-[46px] items-center gap-2 rounded-[14px] border border-border px-4"
+                        className="flex h-[46px] items-center gap-2 rounded-[14px] border border-border px-4 transition-all duration-200 hover:-translate-y-px hover:border-border-strong"
                         style={{ background: "var(--soft)" }}
                       >
                         <span className="truncate text-sm font-semibold text-text-primary sm:text-base">

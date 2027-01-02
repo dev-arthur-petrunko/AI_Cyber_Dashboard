@@ -96,7 +96,9 @@ export function TopNav({
       <div
         className="mx-auto mt-3 flex h-[58px] max-w-[1600px] items-center gap-2 rounded-[30px] border border-border px-3 sm:px-4 lg:px-6"
         style={{
-          background: "var(--card)",
+          background: "color-mix(in srgb, var(--card) 82%, transparent)",
+          backdropFilter: "blur(16px) saturate(140%)",
+          WebkitBackdropFilter: "blur(16px) saturate(140%)",
           boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.10)",
         }}
       >

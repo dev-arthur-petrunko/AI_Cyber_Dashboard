@@ -76,7 +76,7 @@ export function StatCard({
   return (
     <div
       className={`animate-slide-up-fade card group relative h-full overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong ${
-        big ? "rounded-[24px] p-4 sm:p-6" : "rounded-xl p-3 sm:p-4"
+        big ? "rounded-[24px] p-3 sm:p-4" : "rounded-xl p-3 sm:p-4"
       }${accent === "critical" ? " border-critical/45 bg-critical/[0.05]" : ""}`}
       style={{ animationDelay: `${delay}ms` }}
     >
@@ -87,7 +87,7 @@ export function StatCard({
           <p className="truncate font-mono text-[10px] font-semibold uppercase tracking-wider text-text-secondary">{label}</p>
           <p
             className={`mt-2 font-display font-bold leading-none tracking-tight text-glow ${accentColor} ${
-              big ? "text-[36px] sm:text-[40px]" : "text-3xl"
+              big ? "text-[32px] sm:text-[36px]" : "text-3xl"
             }`}
           >
             {displayValue}
