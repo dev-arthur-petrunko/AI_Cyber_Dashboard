@@ -8,7 +8,8 @@ GET: снапшоти зберігаються у таблицю ddos_snapshots,
 API: Radar v4. Для кожного шару (layer3/layer7) і кожного scope
 (global/UA) збираються 4 метрики:
   - summary          — розподіл типу атак (або частка «атака vs звичайний трафік»)
-  - timeseries       — обсяг атак за останні 30 днів (точки для графіка)
+  - timeseries_<p>    — обсяг атак за період p = 7d/30d/180d/365d
+                        (перемикач періодів на міні-графіку «Динаміка атак»)
   - top_targets      — топ країн-цілей
   - top_origins      — топ країн-джерел атак
 
@@ -35,7 +36,7 @@ from typing import Any, Callable
 import requests
 
 from app.db import SessionLocal
-from app.models.ddos_snapshot import DdosSnapshotORM
+from app.models.ddos_snapshot import DdosSnapshotORM, VALID_TIMESERIES_PERIODS
 from app.storage.ddos_storage import clean_old_snapshots, save_snapshots
 
 logger = logging.getLogger(__name__)
@@ -227,10 +228,13 @@ def _parse_top(raw: dict, origin: bool) -> dict | None:
 
 _PARSERS: dict[str, Callable[[dict], dict | None]] = {
     "summary": _parse_summary,
-    "timeseries": _parse_timeseries,
     "top_targets": lambda raw: _parse_top(raw, origin=False),
     "top_origins": lambda raw: _parse_top(raw, origin=True),
 }
+# таймсерія — для кожної метрики timeseries_<період> (без префікса шару,
+# як і решта ключів: _PARSERS[metric] шукається по самій метриці)
+for _period in VALID_TIMESERIES_PERIODS:
+    _PARSERS[f"timeseries_{_period}"] = _parse_timeseries
 
 
 def _fetch_metric(
@@ -246,8 +250,17 @@ def _fetch_metric(
     # (serie_0 / summary_0 / top_0), які розуміють парсери. limitPerGroup
     # приймають лише top-ендпоінти — для summary/timeseries він несумісний.
     params: dict[str, Any] = {}
-    if metric == "timeseries":
-        params.update({"dateRange": "30d", "aggInterval": "1d"})
+    if metric.startswith("timeseries"):
+        # Період — суфікс метрики: timeseries_7d / _30d / _180d / _365d.
+        # 365d → 364d (ліміт API), решта — як є у добірці.
+        period = metric.split("_", 1)[1] if "_" in metric else "30d"
+        if period == "365d":
+            period = "364d"
+        params["dateRange"] = period
+        # Інтервал лише для коротких вікон; для 180d/364d залишаємо
+        # автопідбір Radar (finer intervals не приймаються для довгих вікон).
+        if period in ("7d", "30d"):
+            params["aggInterval"] = "1d"
     elif metric == "summary":
         params.update({"dateRange": "7d"})
     else:
@@ -255,7 +268,9 @@ def _fetch_metric(
     if scope == "UA":
         params["location"] = "UA"
 
-    for path in LAYERS[layer][metric]:
+    # Путь ендпоінта — базова метрика (timeseries_7d → timeseries).
+    base_metric = "timeseries" if metric.startswith("timeseries") else metric
+    for path in LAYERS[layer][base_metric]:
         raw = _request(path, params, token)
         if not raw:
             continue
@@ -276,7 +291,7 @@ def _fetch_metric(
 
 
 def fetch_snapshots(token: str | None = None) -> list[DdosSnapshotORM]:
-    """Збирає всі 16 зрізів паралельно. Ніколи не кидає винятки."""
+    """Збирає всі зрізи паралельно (28 штук). Ніколи не кидає винятки."""
     token = token or os.getenv("CLOUDFLARE_RADAR_API_TOKEN")
     if not token:
         logger.info(
@@ -284,10 +299,11 @@ def fetch_snapshots(token: str | None = None) -> list[DdosSnapshotORM]:
         )
         return []
 
+    timeseries_metrics = [f"timeseries_{p}" for p in VALID_TIMESERIES_PERIODS]
     jobs = [
         (layer, metric, scope)
         for layer in LAYERS
-        for metric in ("summary", "timeseries", "top_targets", "top_origins")
+        for metric in ("summary", *timeseries_metrics, "top_targets", "top_origins")
         for scope in SCOPES
     ]
 

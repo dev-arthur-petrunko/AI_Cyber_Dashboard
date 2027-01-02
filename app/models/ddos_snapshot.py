@@ -16,15 +16,24 @@ LICENSE = "CC BY-NC 4.0"
 
 # Допустимі значення для валідації при збереженні
 VALID_SCOPES = ("global", "UA")
+
+# Періоди добірки таймсерії (перемикач на міні-графіку «Динаміка атак»).
+# 365d = максимум API (364d), тому річний період збирається як 364d.
+VALID_TIMESERIES_PERIODS = ("7d", "30d", "180d", "365d")
+
 VALID_METRIC_TYPES = (
     "layer3_summary",
-    "layer3_timeseries",
     "layer3_top_targets",
     "layer3_top_origins",
     "layer7_summary",
-    "layer7_timeseries",
     "layer7_top_targets",
     "layer7_top_origins",
+    # таймсерія тепер періодна: layer3_timeseries_7d/30d/180d/365d, ...
+    *(
+        f"{layer}_timeseries_{period}"
+        for layer in ("layer3", "layer7")
+        for period in VALID_TIMESERIES_PERIODS
+    ),
 )
 
 

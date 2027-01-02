@@ -75,6 +75,9 @@ export interface Stats {
 
 // ===== DDoS-статистика Cloudflare Radar =====
 export type DdosLayer = "layer3" | "layer7";
+/** Періоди міні-графіка «Динаміка атак» (таймсерія timeseries_<p>). */
+export type DdosPeriod = "7d" | "30d" | "180d" | "365d";
+export const DDOS_PERIODS: DdosPeriod[] = ["7d", "30d", "180d", "365d"];
 
 export interface DdosMetric {
   scope: string;

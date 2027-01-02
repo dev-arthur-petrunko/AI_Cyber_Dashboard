@@ -33,9 +33,21 @@ import {
 } from "recharts";
 import { useTranslation } from "./LanguageContext";
 import { COUNTRY_TO_ISO } from "@/lib/countries";
-import type { DdosLayer, DdosStats } from "@/lib/types";
+import type { DdosLayer, DdosPeriod, DdosStats } from "@/lib/types";
+import { DDOS_PERIODS } from "@/lib/types";
 
 type Side = "targets" | "origins";
+
+/** view таймсерії шару: нові періодні зрізи (timeseries_7d/...) з фолбеком
+    на історичний metric_type «timeseries» старих БД. */
+export function ddosTimeseriesView(
+  stats: DdosStats | null,
+  layer: DdosLayer,
+  period: DdosPeriod = "30d"
+) {
+  const metrics = stats?.[layer]?.metrics;
+  return (metrics?.[`timeseries_${period}`] ?? metrics?.["timeseries"])?.view ?? null;
+}
 
 const CRITICAL = "var(--critical)"; // Aurora: цілі — маркери загроз (червоний)
 const ORIGIN = "var(--muted)"; // Aurora: джерела — приглушені
@@ -53,6 +65,8 @@ export function DdosMap({
   compact = false,
   mapWidth,
   showTrend = true,
+  period,
+  onPeriodChange,
 }: {
   stats: DdosStats | null;
   layer: DdosLayer;
@@ -62,9 +76,12 @@ export function DdosMap({
   onCountrySelect: (code: string | null) => void;
   compact?: boolean;
   mapWidth?: number;
-  /** Графік «Динаміка за 30 днів» під планетою. На головній вимкнено —
+  /** Графік «Динаміка атак» під планетою. На головній вимкнено —
       він винесений у праву колонку (ТЗ 26.12.2026). */
   showTrend?: boolean;
+  /** Активний період таймсерії (спільний стан із зовнішнім графіком). */
+  period?: DdosPeriod;
+  onPeriodChange?: (p: DdosPeriod) => void;
 }) {
   const { t } = useTranslation();
   const [isDark, setIsDark] = useState(false);
@@ -81,7 +98,7 @@ export function DdosMap({
   const layerStats = stats?.[layer];
   const topMetric = side === "targets" ? "top_targets" : "top_origins";
   const topView = layerStats?.metrics?.[topMetric]?.view;
-  const tsView = layerStats?.metrics?.["timeseries"]?.view;
+  const tsView = ddosTimeseriesView(stats, layer);
   const attribution =
     layerStats?.metrics?.["summary"]?.source && layerStats?.metrics?.["summary"]?.license
       ? `${layerStats.metrics["summary"].source} (${layerStats.metrics["summary"].license})`
@@ -159,7 +176,7 @@ export function DdosMap({
   }
 
   return (
-    <div>
+    <div className="w-full">
       <DdosPlanet
         targets={splitData.targets}
         origins={splitData.origins}
@@ -198,8 +215,16 @@ export function DdosMap({
       {/* Легенда топ-країн під планетою ПРИБРАНА (ТЗ 26.12.2026): ці дані
           є в правому вікні (міні-графік динаміки + «Країни: джерела та цілі»). */}
 
-      {/* Динаміка атак за 30 днів + зміна за тиждень */}
-      {showTrend && <DdosTrend stats={stats} layer={layer} compact={compact} />}
+      {/* Динаміка атак: графік із перемикачем періодів + зміна за тиждень */}
+      {showTrend && (
+        <DdosTrend
+          stats={stats}
+          layer={layer}
+          compact={compact}
+          period={period}
+          onPeriodChange={onPeriodChange}
+        />
+      )}
 
       {attribution && (
         <p className="mt-3 text-right text-[10px] text-text-muted">
@@ -211,9 +236,10 @@ export function DdosMap({
   );
 }
 
-/* ─── Міні-графік «Динаміка атак за 30 днів» ─────────────────────
+/* ─── Міні-графік «Динаміка атак» + перемикач періодів ─────────────
    Винесений з DdosMap (може рендеритися окремо у правій колонці
-   на головній). Дані — з /ddos-stats timeseries (без нових чисел). */
+   на головній). Періоди: тиждень / 30 днів / пів року / рік —
+   дані лежать у зрізах timeseries_<період> (/ddos-stats). */
 
 export function DdosTrend({
   stats,
@@ -221,6 +247,8 @@ export function DdosTrend({
   compact = false,
   bare = false,
   heightClass,
+  period,
+  onPeriodChange,
 }: {
   stats: DdosStats | null;
   layer: DdosLayer;
@@ -230,9 +258,15 @@ export function DdosTrend({
   bare?: boolean;
   /** Явна висота графіка (напр. h-[100px] для міні-версії на головній). */
   heightClass?: string;
+  /** Активний період графіка (керується ззовні, бо той самий у планети). */
+  period?: DdosPeriod;
+  onPeriodChange?: (p: DdosPeriod) => void;
 }) {
   const { t } = useTranslation();
   const [isDark, setIsDark] = useState(false);
+  const [innerPeriod, setInnerPeriod] = useState<DdosPeriod>("30d");
+  const activePeriod = period ?? innerPeriod;
+  const setPeriod = onPeriodChange ?? setInnerPeriod;
   const gid = useId().replace(/[^a-zA-Z0-9]/g, "");
 
   useEffect(() => {
@@ -244,25 +278,29 @@ export function DdosTrend({
     return () => observer.disconnect();
   }, []);
 
-  const tsView = stats?.[layer]?.metrics?.["timeseries"]?.view;
   const chartData = useMemo(() => {
-    if (!tsView || !("points" in tsView)) return [];
-    return (tsView as { points: { date: string; value: number }[] }).points.map((p) => ({
+    const view = ddosTimeseriesView(stats, layer, activePeriod);
+    if (!view || !("points" in view)) return [];
+    return (view as { points: { date: string; value: number }[] }).points.map((p) => ({
       date: p.date,
       value: p.value,
     }));
-  }, [tsView]);
+  }, [stats, layer, activePeriod]);
 
+  // Зміна за тиждень — ЗАВЖДИ від 30-дневного ряду (денні точки),
+  // щоб підпис «за тиждень» лишався коректним для будь-якого періоду.
   const weekDelta = useMemo(() => {
-    if (chartData.length < 14) return null;
-    const sorted = [...chartData].sort((a, b) => a.date.localeCompare(b.date));
+    const view = ddosTimeseriesView(stats, layer, "30d");
+    if (!view || !("points" in view)) return null;
+    const sorted = [...(view.points ?? [])].sort((a, b) => a.date.localeCompare(b.date));
+    if (sorted.length < 14) return null;
     const sum = (arr: { value: number }[]) => arr.reduce((acc, p) => acc + p.value, 0);
     const prev = sum(sorted.slice(-14, -7));
     if (prev <= 0) return null;
     return ((sum(sorted.slice(-7)) - prev) / prev) * 100;
-  }, [chartData]);
+  }, [stats, layer]);
 
-  if (chartData.length === 0) return null;
+  const periodLabels = (t.map.ddos as any).periods as Record<DdosPeriod, string>;
 
   return (
     <div
@@ -274,7 +312,30 @@ export function DdosTrend({
       style={bare ? undefined : { background: "var(--card)" }}
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-bold text-text-secondary">{t.map.ddos.trend}</p>
+        {/* Перемикач періодів: тиждень / 30 днів / пів року / рік */}
+        <div
+          className="flex gap-0.5 rounded-full border border-border p-0.5"
+          role="group"
+          aria-label={t.map.ddos.trend}
+          style={{ background: "var(--panel-raised, var(--card))" }}
+        >
+          {DDOS_PERIODS.map((p) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => setPeriod(p)}
+              aria-pressed={activePeriod === p}
+              className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all ${
+                activePeriod === p
+                  ? "text-[color:var(--on-accent)] shadow-[0_0_12px_color-mix(in_srgb,var(--accent)_30%,transparent)]"
+                  : "text-text-secondary hover:text-text-primary"
+              }`}
+              style={activePeriod === p ? { backgroundImage: "var(--accent-grad)" } : undefined}
+            >
+              {periodLabels?.[p] ?? p}
+            </button>
+          ))}
+        </div>
         {weekDelta !== null && (
           <p className="flex items-center gap-1.5 text-xs font-semibold">
             <span
@@ -288,6 +349,14 @@ export function DdosTrend({
         )}
       </div>
       <div className={heightClass ?? (compact ? "h-40" : "h-56 sm:h-64")}>
+        {chartData.length === 0 ? (
+          /* Період ще не зібрано пайплайном — підказка, а не зникнення графіка */
+          <div className="flex h-full min-h-[80px] items-center justify-center rounded-md border border-dashed border-border px-3">
+            <p className="max-w-sm text-center text-[11px] leading-relaxed text-text-muted">
+              {t.map.ddos.noData}
+            </p>
+          </div>
+        ) : (
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
             <defs>
@@ -323,6 +392,7 @@ export function DdosTrend({
             <Area type="monotone" dataKey="value" stroke="#5EE7FF" strokeWidth={1.5} fill={`url(#ddosTrend${gid})`} />
           </AreaChart>
         </ResponsiveContainer>
+        )}
       </div>
     </div>
   );
@@ -412,7 +482,7 @@ function DdosPlanet({
   onSelect: (code: string | null) => void;
 }) {
   const W = mapWidth ?? (compact ? 640 : 900);
-  const D = Math.min(W, compact ? 340 : 560); // діаметр планети
+  const D = Math.min(W, compact ? 400 : 560); // діаметр планети
 
   const features = useMemo(() => countryFeatures(), []);
 
@@ -593,14 +663,18 @@ function DdosPlanet({
   const gridStroke = isDark ? "color-mix(in srgb, var(--accent) 14%, transparent)" : "rgba(100,116,139,0.18)";
 
   return (
-    <div className="flex justify-center">
+    <div className="mx-auto flex w-full max-w-[400px] justify-center">
       <svg
         viewBox={`0 0 ${D} ${D}`}
         width="100%"
-        style={{ maxWidth: D, margin: "0 auto", display: "block", touchAction: "pan-y" }}
+        className={`${compact ? "first-screen-planet " : ""}${dragRef.current ? "cursor-grabbing" : "cursor-grab"}`}
+        style={
+          compact
+            ? { margin: "0 auto", display: "block", touchAction: "pan-y" }
+            : { maxWidth: D, margin: "0 auto", display: "block", touchAction: "pan-y" }
+        }
         role="img"
         aria-label="DDoS attack planet"
-        className={dragRef.current ? "cursor-grabbing" : "cursor-grab"}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}

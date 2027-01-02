@@ -61,6 +61,13 @@ def _public(snapshot: DdosSnapshotORM) -> dict:
     }
 
 
+def _normalize_metric(metric: str) -> str:
+    """Сумісність: 'timeseries' → 'timeseries_30d' (історичний запит фронта)."""
+    if metric == "timeseries":
+        return "timeseries_30d"
+    return metric
+
+
 @cached(_cache)
 def _cached_latest(db: Session, scope: str, layer: str) -> dict:
     """Збирає всі 4 метрики шару одним запитом під ключем кешу."""
@@ -95,7 +102,7 @@ def get_ddos_stats(
     scope: str | None = Query(default="global", description="global|UA (або World/Україна)"),
     db: Session = Depends(get_session),
 ):
-    """Уся статистика за шаром: summary, timeseries, top_targets, top_origins."""
+    """Уся статистика за шаром: summary, timeseries_<період>, top_targets, top_origins."""
     norm_scope = _normalize_scope(scope)
     return {
         "region": norm_scope,
@@ -111,6 +118,7 @@ def _single_metric(
     db: Session,
 ) -> dict:
     norm_scope = _normalize_scope(scope)
+    metric = _normalize_metric(metric)
     metric_type = f"{layer}_{metric}"
     if metric_type not in VALID_METRIC_TYPES:
         raise HTTPException(status_code=400, detail=f"Невідома метрика: {metric_type}")
@@ -121,10 +129,11 @@ def _single_metric(
 def get_ddos_timeseries(
     scope: str | None = Query(default="global"),
     layer: str = Query(default="layer7", pattern="^(layer3|layer7)$"),
+    period: str = Query(default="30d", pattern="^(7d|30d|180d|365d)$"),
     db: Session = Depends(get_session),
 ):
-    """Часовий ряд обсягу атак (точки для графіка на дашборді)."""
-    return _single_metric("timeseries", scope, layer, db)
+    """Часовий ряд обсягу атак за обраний період (7/30/180/365 днів)."""
+    return _single_metric(f"timeseries_{period}", scope, layer, db)
 
 
 @router.get("/top-targets")
